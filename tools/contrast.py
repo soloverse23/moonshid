@@ -250,6 +250,7 @@ def element_masks(stop, a):
     room = dict((TL.get("rooms", {}).get(stop) or {}).get(a) or {})
     for k_, v_ in ((d.get("rooms") or {}).get(a) or {}).items():
         room.setdefault(k_, v_)
+    room.update((d.get("roomsOver") or {}).get(a) or {})   # site.js: the site's own label room where a tag took the room
     _ASPECT[0] = a
     parts, tag, ring = parts_of(stop)
     W, H = VIEW[a]
@@ -279,10 +280,10 @@ def element_masks(stop, a):
                 draw_line(dr, box[0] + dx, y0 + top, ln, font(fam, px, 500 if it["kind"] == "tiles" else None), ls)
             ecol = col
             out.append((f"{key}:{it['kind']}", it["role"], np.asarray(m, np.float32) / 255, ecol))
-    if tag and d.get("tag"):
-        td = d["tag"]
+    td = d.get("tag") or {}
+    if tag and td and not td.get("svg") and a in (td.get("aspects") or [a]):
         px = (td["size"][a] if isinstance(td["size"], dict) else td["size"]) / 100 * c["dw"]
-        f = font("bodoni", px, 400); s = tag.upper()
+        f = font("bodoni", px, td.get("wght", 400)); s = tag.upper()
         tw = text_w(f, s, 0); th = px * 1.1
         im = Image.new("L", (int(tw + 20), int(th + 20)), 0); ImageDraw.Draw(im).text((10, 10 - px * .12), s, font=f, fill=255)
         im = im.rotate(-td.get("rot", 0), expand=True, resample=Image.BILINEAR)
@@ -433,7 +434,7 @@ def main():
                     dn = np.hypot((xx - x0) / ww, (y0 + hh - yy) / hh)
                     al = np.interp(dn, [0, .45, 1], [.78, .5, 0]) * inside
                 else:
-                    al = np.interp(np.clip((yy - y0) / hh, 0, 1), [0, .5, 1], [0, .62, .8]) * inside
+                    al = np.interp(np.clip((yy - y0) / hh, 0, 1), [0, .36, 1], [0, .86, .9]) * inside   # css .scrim: .9 -> .86 at 64 % -> 0
                 bgs = [b * (1 - al[..., None]) + np.array([20, 17, 15], np.float32) * al[..., None] for b in bgs]
             for name, role, r, wi in measure(bgs, masks, d.get("halo"), vig):
                 table.append((sid, a, name, role, r, wi))

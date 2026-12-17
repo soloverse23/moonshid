@@ -9,3 +9,4 @@
 /footage/assembled/*
 !/footage/assembled/web
 /footage/assembled/web/index.html
+/site/*.md

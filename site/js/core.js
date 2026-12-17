@@ -51,6 +51,14 @@
     return { cx: x, cy: y, r: ring[2] * c.k };
   }
 
+  /* where a big word may stand: the safe rect, clear of the top bar (wordmark, counter) and of the rail at the right */
+  const tagRect = (safe, W) => ({ x0: safe.x0, y0: Math.max(safe.y0, 64), x1: Math.min(safe.x1, W - 52), y1: safe.y1 });
+  /* a box of w x h centred on (x, y) and rotated by rot (deg): shift the centre so its bounds stay inside rect */
+  function keepIn(x, y, w, h, rot, r) {
+    const a = rot * Math.PI / 180, ex = Math.abs(w / 2 * Math.cos(a)) + Math.abs(h / 2 * Math.sin(a)), ey = Math.abs(w / 2 * Math.sin(a)) + Math.abs(h / 2 * Math.cos(a));
+    const fit = (v, lo, hi, e) => (hi - lo < 2 * e ? (lo + hi) / 2 : clamp(v, lo + e, hi - e));
+    return [fit(x, r.x0, r.x1, ex), fit(y, r.y0, r.y1, ey)];
+  }
   /* ---- tracks: [[t, x, y, s, blur, rot], ...] (film s, film px) ------------------------------ */
   function trackAt(tr, t) {
     if (!tr || !tr.length) return null;
@@ -97,44 +105,85 @@
      tag: a display word (Bodoni) {text, at: [fx, fy] frame fractions of its centre, size: vw, rot, crop: edge,
      ink: colour, glow: neon colour or null, mode}; halo: glyph-shaped soft halo (dark|light) for contrast (9.3);
      words: Bodoni / lyric words land one beat at a time (beat system below). */
+  /* type v3 (DIRECTION 18, 20): every tag is composed FROM its frame (frame fractions measured on the stop frames,
+     both aspects): font graf (Sedgwick Ave Display, the hand) | script (Instrument Serif italic, her lyrics) | neon (SVG);
+     glow = the frame's own light behind the letters (rgb); rot per aspect (deg); align of the lines */
   const STOPS = {
-    's1-red':     { sec: 'The Voice', n: '01', color: '#f4efe6', kick: '#ff3b2f', align: 'bottom', enter: 'whip', exit: 'rack', ride: 1, vig: { '916': 1 },
-                    words: true, halo: 'dark', light: [229, 0, 1] },
-    // 13.2 (not busy): her amber profile rests without words
-    's1-amber':   { sec: 'The Voice', n: '01', none: true },
-    's1-plates':  { sec: 'Ghame Eshgh', n: '01', color: '#efe6d2', align: 'center', enter: 'draw', exit: 'burn', to: '#eef2f7', ride: 1, halo: 'dark',
-                    // the ring is printed on the saucer's rim (multiply, porcelain red) and follows the measured circle
-                    // (ringTracks) frame by frame; where the saucer is not in the frame at the stop (9:16) there is no ring
-                    ring: { r: .895, size: .105, spin: 8, print: true, repeat: true, color: '#b3261e', fit: true } },
-    's2-shore':   { sec: 'Beyond the Seas', n: '—', color: '#14110f', align: 'bottom', enter: 'luma', exit: 'ride', ride: 1, words: true, halo: 'light', light: [210, 225, 235] },
-    's2-profile': { sec: 'Beyond the Seas', n: '—', none: true },
-    's2-arms':    { sec: 'Beyond the Seas', n: '—', color: '#14110f', enter: 'draw', exit: 'ride', ride: 1, halo: 'light', light: [215, 222, 230],
-                    ring: { r: 1, size: { '916': .14, '169': .12 }, spin: 0, arc: 96, fit: true, lyric: true },
-                    // 9:16: the attribution hangs under the arc's right end (sun (478, 470) r 300, 96 deg: end at ~(701, 269))
-                    rooms: { '916': { cite: [650, 340, 420, 60] } } },
-    // s3-door: the room is the shaded ochre wall (luma ~70, s3.py): chalk-light Bodoni riding the camera
-    's3-door':    { sec: 'Roots', n: '02', color: '#f4efe6', align: 'top', enter: 'ride', exit: 'ride', ride: 1, scale: true, halo: 'dark', words: true, light: [255, 214, 150] },
-    // s3-carpet: her lyric about the earth turns in with the carpet (rot track), lit by a warm sweep
-    's3-carpet':  { sec: 'Roots', n: '02', color: '#efe6d2', align: 'center', enter: 'turn', exit: 'ride', ride: 1, scale: true, turn: true, sweep: [255, 210, 130], halo: 'dark', light: [255, 200, 120] },
-    's4-mandala': { sec: 'Music', n: '03', color: '#efe6d2', align: 'top', enter: 'luma', exit: 'rack', ride: 1, vig: { '916': 1 }, halo: 'dark', light: [240, 225, 200],
-                    // 16:9: the five titles ride the pale disc's rim around her head and turn with the pattern lock.
-                    // 9:16 (z 1): the disc's rim is off the frame and any smaller ring crosses her face: no ring there
-                    ring: { r: 1, size: .07, spin: 0, arc: 230, fit: true, aspects: ['169'] } },
-    // s4-forest: LISTEN, huge Bodoni in ink on the white sky, cropped by the frame edge
-    's4-forest':  { sec: 'Listen', n: '03', color: '#14110f', align: 'bottom', enter: 'rack', exit: 'ride', ride: 1, trackBlur: true, halo: 'light', vig: { '916': 1 }, light: [235, 235, 238],
-                    tag: { text: 'LISTEN', mode: 'ink', ink: '#14110f', glow: null, size: { '916': 23, '169': 12 }, rot: 0,
-                           at: { '916': [.50, .052], '169': [.29, .15] } } },
-    // 16:9: the beam haze under the text room is bright (p90 185), so the five tiles go to the darker bottom-left corner
-    // (p90 90-160) on a corner scrim, like the 9:16 bottom band; rooms here only fill what the sequence did not export
+    // the voice: in the black beside her red profile, lit by the same red light (9:16: running up the dark strip she
+    // faces away from, parallel to her profile; 16:9: in the black left third, at her eye line)
+    's1-red':     { sec: 'The Voice', n: '01', color: '#f4efe6', enter: 'whip', exit: 'rack', ride: 1, halo: 'dark', light: [229, 0, 1],
+                    tag: { font: 'graf', ink: '#ffe9e2', glow: [229, 0, 1], size: { '916': 24, '169': 8 }, rot: { '916': -90, '169': -7 },
+                           at: { '916': [.17, .5], '169': [.16, .42] } } },
+    // her song's name written UP the amber light strip, along the rim light of her profile, in the shadow ink of the frame
+    's1-amber':   { sec: 'The Voice', n: '01', color: '#f4efe6', enter: 'develop', from: '#ffb54a', exit: 'burn', to: '#ffb54a', ride: 1, light: [255, 160, 40],
+                    tag: { font: 'script', ink: '#2a0c02', glow: [255, 190, 90], size: { '916': 21, '169': 7.6 }, rot: { '916': -90, '169': -90 },
+                           at: { '916': [.15, .5], '169': [.13, .5] } } },
+    // 16:9: the translation printed on the saucer's rim (ring); 9:16 (no saucer): sprayed into the dark of her hair, over her eye
+    's1-plates':  { sec: 'Ghame Eshgh', n: '01', color: '#efe6d2', align: 'bottom', enter: 'draw', exit: 'burn', to: '#eef2f7', ride: 1, halo: 'dark',
+                    tag: { font: 'graf', ink: '#fff1e0', glow: [255, 120, 40], size: { '916': 17, '169': 6 }, rot: { '916': -8, '169': -6 },
+                           at: { '916': [.27, .12], '169': [.5, .6] } },
+                    roomsOver: { '916': { box: [60, 1720, 620, 150] }, '169': { box: [60, 940, 700, 110] } } },
+    // her lyric stands on the sea beside her, as tall as she is (9:16: the sea left of her; 16:9: the open sea she faces)
+    's2-shore':   { sec: 'Beyond the Seas', n: '', color: '#14110f', enter: 'luma', exit: 'ride', ride: 1, light: [210, 225, 235],
+                    tag: { font: 'script', ink: '#fbf7ef', glow: [10, 30, 50], size: { '916': 9.5, '169': 5.6 }, rot: 0, align: 'left',
+                           at: { '916': [.25, .46], '169': [.73, .5] } } },
+    // in her gaze, out of the frame toward the sea: graffiti in the deep blue of her hat
+    's2-profile': { sec: 'Beyond the Seas', n: '', color: '#14110f', enter: 'smear', exit: 'ride', ride: 1, smearDir: { '916': -1, '169': -1 }, light: [215, 222, 230],
+                    tag: { font: 'graf', ink: '#14202e', glow: [235, 240, 245], size: { '916': 14, '169': 6.4 }, rot: { '916': -6, '169': -6 }, align: 'left',
+                           at: { '916': [.22, .66], '169': [.13, .74] } } },
+    // between her raised hands, under the sun
+    's2-arms':    { sec: 'Beyond the Seas', n: '', color: '#14110f', enter: 'develop', from: '#eef2f5', exit: 'ride', ride: 1, light: [215, 222, 230],
+                    tag: { font: 'script', ink: '#121a24', glow: [238, 242, 246], size: { '916': 12, '169': 7.4 }, rot: 0,
+                           at: { '916': [.5, .335], '169': [.5, .225] } } },
+    // ROOTS sprayed in oxblood on the ochre wall (16:9 left wall; 9:16 up the teal door beside her hair, ivory with oxblood)
+    's3-door':    { sec: 'Roots', n: '02', color: '#f4efe6', align: 'bottom', enter: 'ride', exit: 'ride', ride: 1, halo: 'dark', light: [255, 214, 150],
+                    tag: { font: 'graf', ink: { '916': '#fff3df', '169': '#4a0f0d' }, glow: { '916': [74, 15, 13], '169': [255, 220, 160] },
+                           size: { '916': 19, '169': 9 }, rot: { '916': -90, '169': -5 },
+                           at: { '916': [.9, .3], '169': [.115, .27] } },
+                    roomsOver: { '916': { box: [60, 1730, 700, 140] }, '169': { box: [1440, 940, 440, 110] } } },
+    // her lyric laid on the carpet along her body's diagonal, gold from the window light
+    's3-carpet':  { sec: 'Roots', n: '02', color: '#efe6d2', enter: 'turn', exit: 'ride', ride: 1, light: [255, 200, 120],
+                    tag: { font: 'script', ink: '#fff4dc', glow: [40, 8, 4], size: { '916': 10.5, '169': 4.6 }, rot: { '916': -28, '169': -14 }, align: 'left',
+                           at: { '916': [.36, .68], '169': [.26, .5] } } },
+    // 16:9: the five titles ride the pale disc's rim around her head and turn with the pattern lock.
+    // 9:16 (the rim is off the frame): MUSIC sprayed across her black coat, gold like the mandala
+    's4-mandala': { sec: 'Music', n: '03', color: '#efe6d2', align: 'bottom', enter: 'luma', exit: 'rack', ride: 1, halo: 'dark', light: [240, 225, 200],
+                    ring: { r: 1, size: .075, spin: 0, arc: 230, fit: true, aspects: ['169'] },
+                    tag: { font: 'graf', ink: '#ffe7b0', glow: [150, 70, 10], size: { '916': 14 }, rot: { '916': -5 }, aspects: ['916'],
+                           at: { '916': [.5, .77] } },
+                    roomsOver: { '916': { box: [60, 1760, 960, 120] }, '169': { box: [1420, 940, 460, 110] } } },
+    // LISTEN in ink on the white sky, among the branches above her hat
+    's4-forest':  { sec: 'Listen', n: '03', color: '#14110f', align: 'bottom', enter: 'rack', exit: 'ride', ride: 1, trackBlur: true, halo: 'light', light: [235, 235, 238],
+                    tag: { font: 'graf', ink: '#120f10', glow: [245, 245, 248], size: { '916': 27, '169': 12 }, rot: { '916': -7, '169': -6 },
+                           at: { '916': [.5, .105], '169': [.2, .2] } },
+                    roomsOver: { '916': { box: [60, 1760, 960, 120] }, '169': { box: [1380, 940, 500, 110] } } },
     's5-walk':    { sec: 'Videos', n: '04', color: '#f4efe6', align: 'top', enter: 'luma', exit: 'fade', ride: .5, page: true, wide: true, words: true, halo: 'dark', vig: { '169': 1 }, light: [200, 220, 255],
-                    rooms: { '169': { tiles: [80, 900, 700, 150], scrim: [0, 660, 1060, 420] } } },
-    's5-rays':    { sec: 'Live', n: '05', color: '#f4fbff', align: 'top', enter: 'develop', from: '#f6fbff', exit: 'bloom', to: '#f6fbff', ride: .5, page: true,
-                    words: true, neon: [120, 220, 255], halo: 'dark', light: [190, 225, 255] },
+                    rooms: { '169': { tiles: [80, 900, 700, 150], scrim: [0, 660, 1060, 420] } },
+                    // the title sprayed in the dark above the beams (9:16: over her hat; 16:9: the dark top-left between beams)
+                    tag: { font: 'graf', ink: '#f4f8ff', glow: [40, 90, 200], size: { '916': 14, '169': 6.2 }, rot: { '916': -4, '169': -5 },
+                           at: { '916': [.5, .09], '169': [.21, .2] } } },
+    // LIVE: the hero's neon hand (single stroke, five layers) in the beam's cyan, ignited by the light band
+    's5-rays':    { sec: 'Live', n: '05', color: '#f4fbff', align: 'bottom', enter: 'develop', from: '#f6fbff', exit: 'bloom', to: '#f6fbff', ride: .5, page: true,
+                    neon: [120, 220, 255], halo: 'dark', light: [190, 225, 255],
+                    tag: { mode: 'neon', ink: '#f4fbff', glow: [120, 220, 255], svg: true, size: { '916': 18, '169': 11.5 }, rot: 0,
+                           at: { '916': [.50, .068], '169': [.185, .42] } },
+                    roomsOver: { '916': { box: [60, 1760, 960, 120] } } },
     's6-moon':    { sec: 'The Moon Circle', n: '06', color: '#e9e6dc', align: 'center', enter: 'develop', from: '#e9e6dc', exit: 'ride', ride: 1, page: true, halo: 'dark', light: [233, 230, 220],
-                    ring: { r: 1.08, size: .085, spin: 6, fit: true, repeat: true } },
-    's6-hat':     { sec: 'Support', n: '06', color: '#e9e6dc', align: 'top', enter: 'ride', exit: 'ride', ride: 1, page: true, words: true, sweep: [220, 232, 255], halo: 'dark', light: [215, 225, 245] },
-    's6-hands':   { sec: 'Contact', n: '06', color: '#e9e6dc', align: 'top', enter: 'develop', from: '#e9e6dc', exit: 'none', ride: 1, page: true, moon: true, halo: 'dark', light: [233, 230, 220] }
+                    ring: { r: 1.08, size: .12, spin: 6, fit: true, repeat: true } },
+    // between the moon and her hat brim (9:16); in the night sky left of the hat (16:9), moon-silver
+    's6-hat':     { sec: 'Support', n: '06', color: '#e9e6dc', enter: 'ride', exit: 'ride', ride: 1, light: [215, 225, 245],
+                    tag: { font: 'graf', ink: '#eef2fa', glow: [120, 150, 220], size: { '916': 19, '169': 8.4 }, rot: { '916': -5, '169': -5 },
+                           at: { '916': [.5, .56], '169': [.19, .32] } } },
+    's6-hands':   { sec: 'Contact', n: '06', color: '#e9e6dc', align: 'top', enter: 'develop', from: '#e9e6dc', exit: 'none', ride: 1, page: true, moon: true, halo: 'dark', light: [233, 230, 220],
+                    roomsOver: { '916': { box: [60, 1560, 620, 200] } },
+                    // her lyric on the sea under the moon (9:16: between the moon and the horizon; 16:9: the dark sea left of her)
+                    tag: { font: 'script', ink: '#eef1f8', glow: [110, 140, 210], size: { '916': 9.5, '169': 4.8 }, rot: 0,
+                           at: { '916': [.5, .375], '169': [.2, .5] } } }
   };
+  /* type v3 (18): the loved transitional graffiti comes back, balanced: ONE word per chosen seam, riding the seam's own
+     motion (SEAM_MARKS), never inside +-WIN of a stop, never two at once */
+  const MARKS = { 's1-in': 'dusk', 's1-cd': 'glow', 's1-out': 'sail on', 's3-s3-gold': 'gold', 's3-s3-turn': 'turn',
+    's4-s4-focus': 'hush', 's5-s5-beams': 'spells', 's6-s6-moon': 'moon', 's6-s6-hats': 'city' };
   /* 13.2: no words are forced into the transitions (the seam-mark system of 9.6 is retired) */
   const PAGE_ORDER = ['s5-walk', 's5-rays', 's6-moon', 's6-hat', 's6-hands'];
 
@@ -223,19 +272,24 @@
   /* beat arrival (10.5.3): a travel that ends on a film stop runs its last ARRIVE.span film seconds at a constant
      speed (ARRIVE.ms real time), so the type's 0.15 s steps fall on a regular pulse (~110 bpm in eighths).
      Before it, a Hermite ease-in that meets that speed exactly (no velocity jump). */
-  const ARRIVE = { span: .6, ms: 960 };
+  const ARRIVE = { span: .6, ms: 960, ease: .1 };   // ease: the last film s settle with a quadratic ease-out (no dead stop)
   function travelPlan(from, to, END) {
     const D = to - from, dist = Math.abs(D), sg = D < 0 ? -1 : 1;
     const beat = to > 0 && to <= END + 1e-6 && from <= END + 1e-6 && dist > ARRIVE.span + .05;
     if (!beat) return { ms: travelMs0(from, to, END), beat: false, at: p => from + D * ease(clamp(p)) };
     const D1 = dist - ARRIVE.span, sp = ARRIVE.span / ARRIVE.ms;
-    let msA = Math.min(2100, travelMs0(from, to - sg * ARRIVE.span, END) * .85);
+    let msA = Math.min(1940, travelMs0(from, to - sg * ARRIVE.span, END) * .85);
     if (sp * msA > 2.5 * D1) msA = 2.5 * D1 / sp;
-    const m = sp * msA, ms = msA + ARRIVE.ms;
-    return { ms, beat: true, msA, at: p => {
+    // constant pace through the beats, then the last ARRIVE.ease film s decelerate from that pace to rest
+    // (quadratic ease-out entered at the same speed: velocity is continuous and reaches 0 exactly at the stop)
+    const E = ARRIVE.ease, msC = (ARRIVE.span - E) / sp, msE = 2 * E / sp;
+    const m = sp * msA, ms = msA + msC + msE;
+    return { ms, beat: true, msA, msC, msE, at: p => {
       const tm = clamp(p) * ms;
       if (tm < msA) { const u = tm / msA; return from + sg * (D1 * (3 * u * u - 2 * u * u * u) + m * (u * u * u - u * u)); }
-      return from + sg * Math.min(dist, D1 + (tm - msA) * sp);
+      if (tm < msA + msC) return from + sg * (D1 + (tm - msA) * sp);
+      const u = clamp((tm - msA - msC) / msE);
+      return from + sg * Math.min(dist, dist - E + E * (1 - (1 - u) * (1 - u)));
     } };
   }
   const travelMs = (from, to, END) => travelPlan(from, to, END).ms;
@@ -366,8 +420,8 @@
     return { reps, ls, k };                        // k: font-size factor, ls in px at the scaled size
   }
 
-  return { get T0() { return T0; }, WIN, HOLD, FILM, STOPS, HERO, PAGE_ORDER, clamp, smooth, lerp, mix, hex, ease,
-    cover, ringGeo, toScreen, fracToScreen, safeRect, placeBox, placeRing, trackAt, ride, envelope,
+  return { get T0() { return T0; }, MARKS, WIN, HOLD, FILM, STOPS, HERO, PAGE_ORDER, clamp, smooth, lerp, mix, hex, ease,
+    cover, keepIn, tagRect, ringGeo, toScreen, fracToScreen, safeRect, placeBox, placeRing, trackAt, ride, envelope,
     heroCam, heroPoint, heroRest, anchors, travelMs, travelPlan, ARRIVE, nextAnchor, stopFx, pageEnv, ringFit, ringViable, PAGE_HALF,
     STEP, LAND, punch, wordBeat, landLook, ignite, lightAt, configure, ringAt };
 });

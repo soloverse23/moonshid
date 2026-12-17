@@ -1,19 +1,25 @@
 /* MOONSHID — site styles. Hand-written, no framework.
-   Type v2 (disciplined, DIRECTION 12-13): the hand-drawn SVG neon lettering (wordmark only) · Bodoni Moda (sentences,
-   rings, big words) · Instrument Serif italic (her lyrics) · IBM Plex Mono 500 (kickers, links, UI, every small hero line).
+   Type round 3 (CONCEPTS.md): two voices + one utility face. TATTOO: Pinyon Script (copperplate lines on contours) and
+   UnifrakturCook (Old English flash words); GRAFFITI: Sedgwick Ave Display (walls, beams, seams); IBM Plex Mono 500
+   (links, chrome). The hero keeps its hand-drawn SVG neon + Plex Mono (two families). The stop lettering is drawn by
+   js/ink.js as SVG over the film.
    All fonts self-hosted, SIL OFL 1.1 (see /site/fonts/OFL-*.txt). */
 
-@font-face { font-family: "Bodoni Moda"; font-style: normal; font-weight: 400 900; font-display: block;
-  src: url("../fonts/BodoniModa-latin.woff2") format("woff2"); }
-@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: block;
-  src: url("../fonts/InstrumentSerif-Italic-latin.woff2") format("woff2"); }
+@font-face { font-family: "Pinyon Script"; font-style: normal; font-weight: 400; font-display: block;
+  src: url("../fonts/PinyonScript-Regular-latin.woff2") format("woff2"); }
+@font-face { font-family: "UnifrakturCook"; font-style: normal; font-weight: 700; font-display: block;
+  src: url("../fonts/UnifrakturCook-Bold-latin.woff2") format("woff2"); }
+@font-face { font-family: "Sedgwick Ave Display"; font-style: normal; font-weight: 400; font-display: block;
+  src: url("../fonts/SedgwickAveDisplay-latin.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: block;
   src: url("../fonts/IBMPlexMono-500-latin.woff2") format("woff2"); }
 
 :root {
   --warm: #f4efe6; --ivory: #efe6d2; --silver: #e9e6dc; --ink: #14110f; --red: #b3261e; --oxblood: #4a0f0d;
-  --serif: "Bodoni Moda", "Didot", "Bodoni 72", serif;
-  --lyric: "Instrument Serif", "Bodoni Moda", serif;
+  --serif: "UnifrakturCook", "Old English Text MT", serif;
+  --lyric: "Pinyon Script", cursive;
+  --black: "UnifrakturCook", "Old English Text MT", serif;
+  --graf: "Sedgwick Ave Display", cursive;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
   --focus: #ff5a4a;
   /* glyph-shaped soft halos (9.3: contrast from the art, never a box) */
@@ -59,7 +65,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .type { position: absolute; inset: 0; pointer-events: none; }
 /* inactive stops are transparent, not visibility:hidden: their words stay readable by screen readers and their
    links stay in the tab order (focusing one travels the film to its stop, see site.js focusin) */
-.stop { position: fixed; left: 0; top: 0; opacity: 0; }
+.stop { position: fixed; left: 0; top: 0; opacity: 0; visibility: hidden; }
+.stop.on { visibility: visible; }
 /* 13.3: only the stop in its window is promoted to its own layers (not all fifteen all the time) */
 .stop.on { will-change: opacity; }
 /* film-stop parts are placed by site.js (translate to their room), so they must not stack in normal flow */
@@ -155,6 +162,17 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   white-space: nowrap; text-transform: uppercase; pointer-events: none; opacity: 0; visibility: hidden; will-change: transform, opacity; transform-origin: 0 0; }
 .tag.on { visibility: visible; }
 .tag.ink { color: var(--ink-c, var(--ink)); text-shadow: var(--halo-light); }
+/* chalk words over the film (VOICE, ROOTS, MUSIC): the glyph-shaped dark halo, no box */
+.halo-dark .tag.ink { text-shadow: 0 0 .06em rgba(20,17,15,.55), 0 .02em .18em rgba(20,17,15,.45); }
+/* a neon word (LIVE): the hero's single-stroke hand, five stroke layers in the stop's glow colour, white core */
+.tag.neon { line-height: 0; }
+.tag .neonword { display: block; width: 2.1em; height: auto; overflow: visible; }
+.tag .neonword use { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tag .neonword .nc { stroke: var(--core, #fff); stroke-width: 6; }
+.tag .neonword .n0 { stroke: rgb(var(--glow)); stroke-width: 14; }
+.tag .neonword .n1 { stroke: rgb(var(--glow)); stroke-width: 28; stroke-opacity: .38; }
+.tag .neonword .n2 { stroke: rgb(var(--glow)); stroke-width: 50; stroke-opacity: .15; }
+.tag .neonword .n3 { stroke: rgb(var(--glow)); stroke-width: 86; stroke-opacity: .07; }
 /* word beats: each word is its own inline-block so it can punch in (transform only) */
 .wd { display: inline-block; transform-origin: 50% 85%; }
 /* specular sweep: a highlight band crosses the glyphs once (a copy of the text, background-clipped) */
@@ -169,13 +187,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* ---- top bar ---------------------------------------------------------------------------------- */
 .bar { position: fixed; left: 0; right: 0; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center;
   padding: calc(14px + var(--st)) calc(18px + var(--sr)) 0 calc(18px + var(--sl)); pointer-events: none; opacity: 0;
-  color: var(--warm); mix-blend-mode: difference; }
+  color: var(--warm); text-shadow: 0 0 2px rgba(10,7,6,.55), 0 0 10px rgba(10,7,6,.45); }
 .bar a, .bar button { pointer-events: auto; }
-.brand { display: inline-flex; align-items: center; min-height: 44px; font: 500 13px/1 var(--serif); font-variation-settings: "opsz" 24; letter-spacing: .32em; text-transform: uppercase; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; font: 700 22px/1 var(--black); letter-spacing: .01em; text-decoration: none; color: var(--warm); }
 .brand:hover { text-decoration: underline; text-underline-offset: 5px; }
 .where { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .rail { position: fixed; right: calc(4px + var(--sr)); top: 50%; z-index: 5; display: grid; gap: 0; transform: translateY(-50%);
-  opacity: 0; mix-blend-mode: difference; justify-items: center; }
+  opacity: 0; justify-items: center; filter: drop-shadow(0 0 2px rgba(10,7,6,.6)); }
 .rail button { position: relative; width: 44px; height: 18px; display: grid; place-items: center; pointer-events: auto; cursor: pointer; }
 .rail button::before { content: ""; width: 7px; height: 1px; background: var(--warm); opacity: .55; transition: width .3s, opacity .3s, height .2s; }
 .rail button:hover::before { width: 12px; opacity: 1; height: 2px; }
@@ -205,16 +223,21 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ---- tiles (videos) -------------------------------------------------------------------------- */
 .tiles { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 18px; }
-.d169 .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* 16:9: a flash-sheet list in the dark smoke at the top right (the piece owns the beam): one tile per row, numeral ·
+   blackletter title · arrow, 40 px rows */
+.d169 .tiles { grid-template-columns: 1fr; gap: 0; margin-top: 0; }
+.d169 .tiles a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0; white-space: nowrap; }
+.d169 .tiles .n { min-width: 2.4em; }
+.d169 .tiles .w { margin-left: auto; }
 /* 9:16: one row of five in the bottom band (s5 TILE_ROOM), on its scrim; the title + arrow carry each tile */
 /* 9:16: 44 px tiles in two columns in the bottom band (on its scrim), each "title · arrow" on one line */
 .d916 .stop:not(.page) .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; margin-top: 0; }
 .d916 .stop:not(.page) .tiles a { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; white-space: nowrap; }
-.d916 .stop:not(.page) .tiles .t { font-size: 14px; line-height: 1; letter-spacing: -.005em; }
+.d916 .stop:not(.page) .tiles .t { font-size: 18px; line-height: 1; letter-spacing: 0; }
 .d916 .stop:not(.page) .tiles .n { display: none; }
 .d916 .stop:not(.page) .tiles .wt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .scrim { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0;
-  background: linear-gradient(to top, rgba(20,17,15,.8), rgba(20,17,15,.62) 50%, rgba(20,17,15,0)); }
+  background: linear-gradient(to top, rgba(20,17,15,.9), rgba(20,17,15,.86) 64%, rgba(20,17,15,0)); }
 .scrim.corner { background: radial-gradient(farthest-side at 0% 100%, rgba(20,17,15,.78), rgba(20,17,15,.5) 45%, rgba(20,17,15,0)); }
 .tiles a { display: grid; gap: 6px; min-height: 44px; padding: 14px 0 12px; border-top: 1px solid currentColor; text-decoration: none; cursor: pointer;
   transition: border-color .2s, box-shadow .2s; }
@@ -222,8 +245,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tiles .w svg { width: .9em; height: .9em; vertical-align: -1px; transition: transform .25s; }
 .tiles a:hover .w svg, .tiles a:focus-visible .w svg { transform: translate(2px, -2px); }
 .tiles .n { font: 500 10px/1 var(--mono); letter-spacing: .14em; opacity: .7; }
-.tiles .t { font: 500 20px/1.05 var(--serif); font-variation-settings: "opsz" 24; }
-.d169 .tiles .t { font-size: 22px; }
+.tiles .t { font: 700 21px/1.05 var(--black); letter-spacing: .01em; }
+.d169 .tiles .t { font-size: 24px; }
 .tiles .w { font: 500 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
 .tiles a:hover .t, .tiles a:focus-visible .t { color: #fff; }
 
@@ -248,8 +271,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .d169 .stop.page { padding-left: calc(9vw + var(--sl)); padding-right: calc(9vw + var(--sr)); }
 .stop.page .inner { max-width: 760px; }
 .d169 .stop.page.wide .inner { max-width: 1180px; }
-.colophon { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(18px + var(--sr)) calc(14px + var(--sb)) calc(18px + var(--sl));
-  font: 500 10px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; pointer-events: none; }
+.colophon { position: fixed; right: calc(14px + var(--sr)); bottom: calc(10px + var(--sb)); z-index: 6; max-width: min(92vw, 520px);
+  font: 500 10px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: 0; visibility: hidden; pointer-events: none; color: var(--silver); }
+.colophon.on { visibility: visible; }
+.colophon summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; float: right; }
+.colophon summary::-webkit-details-marker { display: none; }
+.colophon[open] p { clear: both; padding: 12px 14px; background: rgba(14,12,16,.92); border: 1px solid rgba(233,230,220,.25); border-radius: 4px; margin-bottom: 4px; }
 .colophon a { pointer-events: auto; text-underline-offset: 3px; display: inline-block; padding: 12px 0; margin: -12px 0; }
 
 /* ---- loader: the moon fills as the film loads -------------------------------------------------- */
@@ -272,3 +299,29 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* hero colours come from the frame: in both aspects the lockup sits on her black coat (p90 luma 6-15) */
 .hero .kicker, .hero .sub, .hero .cta, .hero .cue { color: var(--warm); }
 .hero .cta { align-items: center; }
+
+/* ---- type v3 (DIRECTION 18, 20): one bold, image-specific idea per stop, and graffiti that rides the seams ---- */
+.tag.graf, .tag.script { text-transform: none; letter-spacing: 0; text-align: var(--ta, center); }
+.tag.graf { font-family: var(--graf); font-weight: 400; line-height: .86; color: var(--ink-c);
+  text-shadow: 0 0 .02em rgba(var(--glow, 20,17,15), .95), 0 .02em .12em rgba(var(--glow, 20,17,15), .6), 0 0 .45em rgba(var(--glow, 20,17,15), .32); }
+.tag.script { font-family: var(--lyric); font-style: italic; font-weight: 400; line-height: .9; letter-spacing: -.01em; color: var(--ink-c);
+  text-shadow: 0 0 .03em rgba(var(--glow, 20,17,15), .7), 0 0 .2em rgba(var(--glow, 20,17,15), .45), 0 0 .6em rgba(var(--glow, 20,17,15), .3); }
+.tag .s { display: block; font-size: .42em; line-height: 1.15; }
+.tag .s.xs { font-size: .3em; }
+.mark { position: fixed; left: 0; top: 0; z-index: 1; font: 400 var(--mk, 120px)/.86 var(--graf); white-space: nowrap; pointer-events: none;
+  color: #fbf3e6; opacity: 0; visibility: hidden; will-change: transform, opacity; transform-origin: 0 0;
+  /* sprayed: a tight dark outline, the can's overspray halo in the seam's colour, a soft fall-off (static: only transform
+     and opacity animate, so the shadow is rasterised once) */
+  -webkit-text-stroke: .012em rgba(20,14,12,.55);
+  text-shadow: 0 0 .015em rgba(var(--glow), .9), 0 0 .06em rgba(var(--glow), .55), 0 0 .16em rgba(var(--glow), .38), 0 0 .42em rgba(var(--glow), .22), .03em .04em 0 rgba(10,7,6,.45); }
+.mark::after { content: ""; position: absolute; left: 38%; top: 78%; width: .035em; height: .5em; border-radius: 0 0 .03em .03em;
+  background: linear-gradient(currentColor 70%, transparent); opacity: .8; transform-origin: top; transform: scaleY(var(--drip, 0)); }
+.mark.on { visibility: visible; }
+
+/* ---- INK (round 3): the stop lettering, one SVG per blend layer, laid on the film with the video's cover transform.
+   The layer is absolute inside .type (no stacking context) so multiply / screen blend with the video itself. ---- */
+.inks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ink { visibility: hidden; }
+.ink.on { visibility: visible; }
+.ink-l { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: visible; opacity: 0; }
+.ink.on .ink-l { will-change: transform, opacity; }

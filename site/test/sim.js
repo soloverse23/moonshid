@@ -39,7 +39,10 @@ for (const s of TL.stops) {
   const d = C.STOPS[s.id], inHtml = HTML0.includes(`data-stop="${s.id}"`);
   ok(d && (d.none ? !inHtml : inHtml), `${s.id}: ${d && d.none ? 'rests without words' : 'has its copy'}`);
 }
-ok(TL.stops.filter(s => !(C.STOPS[s.id] || {}).none).length <= TL.stops.length - 2, 'at least two stops rest without words');
+// 20: no key stop rests empty: every film stop carries its one bold idea (a tag, a ring or display copy)
+const I = require(path.join(__dirname, '../js/ink.js'));
+for (const f of require('fs').readdirSync(path.join(__dirname, '../js'))) if (/^pieces-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
+ok(TL.stops.every(s => I.PIECES[s.id] && I.PIECES[s.id]['169'] && I.PIECES[s.id]['916']), `every stop carries an ink piece on both aspects (${TL.stops.filter(s => !(I.PIECES[s.id] && I.PIECES[s.id]['169'] && I.PIECES[s.id]['916'])).map(s => s.id)})`);
 
 // envelopes: 0 outside +-WIN, 1 at the stop, continuous (no pops between 24 fps frames)
 for (const s of fs) {
@@ -89,7 +92,7 @@ for (const [W, H] of VIEWPORTS) {
       const shift = Math.hypot(b.x - rx, b.y - ry);
       if (shift > 60) console.log(`  note: ${s.id} ${W}x${H} shifted ${shift.toFixed(0)}px into the safe area`);
     }
-    if (room.ring) {
+    if (room.ring && (C.STOPS[s.id] || {}).ring) {
       const r = C.placeRing(c, room.ring), def = C.STOPS[s.id];
       const g = C.ringGeo(def, r, A, W, H), ext = g.R + g.fs * .6;
       let off = 0, n = 0;
@@ -178,7 +181,7 @@ for (let i = 1; i < list.length; i++) {
   for (const [a, b] of [[list[i - 1], list[i]], [list[i], list[i - 1]]]) {
     const P = C.travelPlan(a.v, b.v, END); let last = a.v, mono = true, vEnd = [];
     for (let k = 1; k <= 600; k++) { const x = P.at(k / 600); if ((x - last) * Math.sign(b.v - a.v) < -1e-9) mono = false; last = x;
-      if (P.beat && k / 600 * P.ms > P.msA + 20) vEnd.push(x); }
+      if (P.beat && k / 600 * P.ms > P.msA + 20 && k / 600 * P.ms < P.msA + P.msC - 20) vEnd.push(x); }
     ok(mono && Math.abs(P.at(1) - b.v) < 1e-6 && P.ms <= 3200, `travel ${a.id}->${b.id} monotone, lands exactly (${P.ms.toFixed(0)} ms)`);
     if (P.beat) {
       const sp = vEnd.slice(1).map((x, k) => Math.abs(x - vEnd[k]));
@@ -188,6 +191,12 @@ for (let i = 1; i < list.length; i++) {
       // the junction has no velocity jump
       const e = 1e-4, pj = P.msA / P.ms, v1 = (P.at(pj) - P.at(pj - e)) / (e * P.ms), v2 = (P.at(pj + e) - P.at(pj)) / (e * P.ms);
       ok(Math.abs(v1 - v2) < .02 * Math.abs(v2) + 1e-6, `travel ${a.id}->${b.id} no speed jump at the arrival (${(v1 * 1000).toFixed(3)} vs ${(v2 * 1000).toFixed(3)})`);
+      // the settle: entered at the beat pace (no jump), decelerates monotonically, ~0 speed on the stop (no dead stop)
+      const pe = (P.msA + P.msC) / P.ms, w1 = (P.at(pe) - P.at(pe - e)) / (e * P.ms), w2 = (P.at(pe + e) - P.at(pe)) / (e * P.ms);
+      let dec = true, pv = Infinity;
+      for (let k = 0; k <= 50; k++) { const q = pe + (1 - pe) * k / 50 - 1e-5, sv = Math.abs(P.at(Math.min(1, q + 1e-5)) - P.at(q)); if (sv > pv + 1e-12) dec = false; pv = sv; }
+      const vz = Math.abs(P.at(1) - P.at(1 - e)) / (e * P.ms);
+      ok(Math.abs(w1 - w2) < .02 * Math.abs(w1) + 1e-6 && dec && vz < .03 * Math.abs(w1), `travel ${a.id}->${b.id} settles with an ease-out (${(w1 * 1000).toFixed(3)} -> ${(vz * 1000).toFixed(4)} film s/s)`);
     }
   }
 }
@@ -207,7 +216,12 @@ ok([...Array(200)].every((_, k) => C.ignite(1.25 * .15 + k * .05, 0, .15) === 1)
 ok(!Object.values(C.STOPS).some(d => d.ring && d.ring.breathe), 'no ring breathes (no idle pulsing)');
 ok(!/animation:\s*(grain|cue)/.test(CSS) && !/@keyframes (grain|cue)/.test(CSS), 'no idle grain flicker / cue pulse in CSS');
 // 13.2: no words are forced into the transitions (the seam-mark layer is gone)
-ok(!/class="marks?"/.test(HTML) && !/marksFrame|seamMarks/.test(SITE) && !C.seamMarks, 'no seam-word layer');
+// 18: the seam graffiti is back, balanced: one word per chosen seam, never two at once, never inside a stop's window
+{
+  const W = Object.keys(C.MARKS).filter(id => TL.seamMarks && TL.seamMarks[id]).map(id => TL.seamMarks[id].t).sort((a, b) => a[0] - b[0]);
+  ok(W.length >= 6 && W.length <= 10 && /marksFrame/.test(SITE), `seam graffiti: ${W.length} words`);
+  ok(W.every((w, i) => i === 0 || w[0] >= W[i - 1][1]), 'seam words never overlap each other');
+}
 // rings are locked to the measured circle: ringTracks cover the stop where a ring is shown, and hide it where not
 for (const [id, byA] of Object.entries(TL.ringTracks || {})) for (const [a, rows] of Object.entries(byA)) {
   const s = TL.stops.find(q => q.id === id), room = TL.rooms[id] && TL.rooms[id][a];
@@ -231,7 +245,9 @@ const fdir = path.join(__dirname, '../fonts'), fonts = fsx.readdirSync(fdir).fil
 const svgM = HTML.match(/<svg class="tagmark"[\s\S]*?<\/svg>/)[0];
 const kb = (fonts.reduce((a, f) => a + fsx.statSync(path.join(fdir, f)).size, 0) + svgM.length) / 1024;
 ok(kb <= 200 && svgM.length <= 10240, `fonts + SVG lettering ${kb.toFixed(0)} KB (tag ${(svgM.length / 1024).toFixed(1)} KB)`);
-ok(fonts.every(f => CSS.includes(f)) && fonts.length === 3 && !/Sedgwick|--graffiti/.test(CSS + HTML), `three families, every file used (${fonts.join(', ')})`);
+ok(fonts.every(f => CSS.includes(f)) && fonts.length === 4, `four families, every file used (${fonts.join(', ')})`);
+// 12/13.4: the hero speaks in two voices only (the SVG neon hand + Plex Mono): no graffiti, Bodoni or lyric face there
+ok(!/\.hero[^{]*\{[^}]*(--graf|--serif|--lyric)/.test(CSS), 'hero: at most two families');
 // 12 / 13.4: the hero speaks in two voices: the SVG neon lettering and Plex Mono for every small line
 const heroHtml = HTML.match(/<header class="stop hero"[\s\S]*?<\/header>/)[0];
 ok(!/class="[^"]*(display|lyric|tag)\b/.test(heroHtml), 'hero has no serif display / lyric / tag text');
@@ -254,5 +270,48 @@ for (const A of ['916', '169']) {
 }
 ok(/\.scrim \{[^}]*linear-gradient/.test(CSS) && /\.scrim\.corner \{[^}]*radial-gradient/.test(CSS), 'scrims are gradients');
 ok(!/class="grain"/.test(HTML) && !/\.stop \{[^}]*will-change/.test(CSS), 'light: no grain blend layer, inactive stops are not promoted');
+// 16: the timeline is the WHOLE film (a partial assembly hid S4-S6): six sequences, 15 stops, no epilogue pages,
+// and every stop is reached on the film at its own time
+const segN = (TL.segments || []).map(g => g.name).join(',');
+ok(segN === 's1,s2,s3,s4,s5,s6', `timeline holds s1..s6 (${segN})`);
+ok(TL.stops.length === 15, `timeline has 15 stops (${TL.stops.length})`);
+ok(pages.length === 0, `no stop falls back to an epilogue page (${pages.join(',')})`);
+for (const s of TL.stops) { const an = list.find(x => x.id === s.id); ok(an && an.kind === 'film' && near(an.v, Math.min(s.t, END), 1e-6) && s.t - END < .1, `${s.id} anchored on the film at ${an && an.v} (stop ${s.t}, END ${END})`); }
+// 14: each stop is one flash piece: a readable hero line, a few lines at most, its own words (no line of 4+ words
+// repeated across stops), the four ink faces only
+{
+  const FACES = ['script', 'black', 'graf', 'mono'], seen = new Map();
+  for (const s of TL.stops) for (const A of ['169', '916']) {
+    const P = I.PIECES[s.id] && I.PIECES[s.id][A]; if (!P) continue;
+    const [FW, FH] = A === '169' ? [1920, 1080] : [1080, 1920];
+    const texts = P.layers.flatMap(L => L.items).filter(it => it.k === 'text');
+    ok(texts.length >= 1 && texts.length <= 12, `${s.id} ${A}: ${texts.length} lines of ink`);
+    ok(texts.every(it => FACES.includes(it.v)), `${s.id} ${A}: ink faces ${[...new Set(texts.map(t => t.v))]}`);
+    const hero = Math.max(...texts.map(it => it.size * (it.v === 'script' ? 1 : 1.15)));
+    ok(hero >= 46, `${s.id} ${A}: hero line ${hero.toFixed(0)} film px`);
+    ok(texts.every(it => it.size >= (it.v === 'mono' ? 14 : 22)), `${s.id} ${A}: no ink line below the readable size (${Math.min(...texts.map(t => t.size))})`);
+    ok(P.layers.length <= 4, `${s.id} ${A}: ${P.layers.length} blend layers`);
+    for (const it of texts) {
+      if (it.at) ok(it.at[0] > 0 && it.at[0] < FW && it.at[1] > 0 && it.at[1] < FH, `${s.id} ${A}: "${it.t}" anchored in the frame`);
+      const k = it.t.toLowerCase().replace(/[^a-z ]/g, '').trim();
+      if (k.split(/\s+/).length >= 4) { const o = seen.get(k); ok(!o || o === s.id, `"${it.t}" used once (${o}, ${s.id})`); seen.set(k, s.id); }
+      ok(!/coming soon|not open yet|no dates|lorem/i.test(it.t), `${s.id}: "${it.t}" is no placeholder`);
+    }
+  }
+}
+// the old tag words and rings are retired: no <p class="tag"> / <svg class="ring"> left in the page
+ok(!/<p class="tag"|<svg class="ring"/.test(HTML), 'no retired tag / ring markup');
+// 13.2: no placeholder negatives ("coming soon", "not open yet", "no dates"): one honest "opening soon" button at most
+const soon = (HTML.match(/coming soon|not open yet|no dates/gi) || []).length, opening = (HTML.match(/opening soon/gi) || []).length;
+ok(soon === 0 && opening <= 1, `no placeholder notes (${soon} "coming soon/no dates", ${opening} "opening soon")`);
+// travels stay short (13.3): the longest one, ease-out included
+let maxMs = 0; for (let i = 1; i < list.length; i++) maxMs = Math.max(maxMs, C.travelMs(list[i - 1].v, list[i].v, END), C.travelMs(list[i].v, list[i - 1].v, END));
+ok(maxMs <= 3200, `longest travel ${maxMs.toFixed(0)} ms`);
+console.log(`longest travel ${maxMs.toFixed(0)} ms`);
+// 9:16 tiles: the scrim under them is >= .8 dark where the titles sit
+const sg = CSS.match(/\.scrim \{[^}]*linear-gradient\(to top, rgba\(20,17,15,([\d.]+)\), rgba\(20,17,15,([\d.]+)\) (\d+)%/);
+ok(sg && +sg[1] >= .8 && +sg[2] >= .8, `tile scrim alpha ${sg && sg[1]} / ${sg && sg[2]} at ${sg && sg[3]}%`);
+// the wheel hears a new gesture during a travel (queued in go), it never drops it
+ok(/used = false; wheelSum = 0;/.test(SITE), 'a new wheel gesture during a travel is not dropped');
 console.log(`\n${checks - fails}/${checks} checks passed`);
 process.exit(fails ? 1 : 0);

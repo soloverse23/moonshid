@@ -61,10 +61,12 @@ HERO_T0 = dict(T=2.5, EXP=1.9, SLIDE=1.3,
 # by seq). S1 starts on it and builds the night out of the bar's light. No fx.
 HANDOFF_01 = dict(src=GE, act=ACT["GE"], s=(78.875, 78.875),
                   cam={"916": [(0, .86, .50, 1.0)],      # window x .73-.99; nothing but the bar is lit
-                       "169": [(0, .66, .50, 1.25)]})    # a faint red door line at x~583 px, rest luma ~3.5
+                       "169": [(0, .78, .50, 2.0)]})     # round 2 (supervisor): was (.66,.50,1.25), which kept a
+                                                         # red-lit profile (#16 is a Never shot) and a door line in
+                                                         # the window; now only the bar is lit (stray R <= 50, mean 4)
 # the bar in OUTPUT px (measured on the seq render, R>180 & G<80): top (x, y), bottom (x, y), width
 STREAK_01 = {"916": dict(top=(724, 28), bottom=(652, 932), w=59),
-             "169": dict(top=(1674, 0), bottom=(1614, 520), w=42)}
+             "169": dict(top=(1520, 0), bottom=(1465, 508), w=64)}   # round 2: re-measured for the new 169 cam
 NEON_RED = (229, 0, 1)       # the bar's core colour (the hero wordmark's neon matches it)
 
 # S1 | S2 — the overcast sky. S1 pushes into the white glaze of a plate and burns to it; S2's clouds

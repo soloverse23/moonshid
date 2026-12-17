@@ -39,6 +39,9 @@
 
   /* ---- build the stop models --------------------------------------------------------------- */
   const STOPS = [];
+  // the INK layer (round 3): absolute inside .type, no stacking context, so the pieces' blend modes reach the video
+  const INK = window.MoonInk, inks = document.createElement('div');
+  inks.className = 'inks'; inks.setAttribute('aria-hidden', 'true'); $('.type').prepend(inks);
   for (const el of $$('.stop[data-stop]')) {
     const id = el.dataset.stop;
     if (id === 'hero') continue;
@@ -57,6 +60,16 @@
     const room = mode === 'film' ? ((TL.rooms && TL.rooms[id] && TL.rooms[id][A]) || null) : null;
     S.room = room && (room.box || room.ring) ? room : { ...(room || {}), box: A === '916' ? [80, 1280, 920, 520] : [120, 300, 700, 480] };
     if (mode === 'film' && def.rooms && def.rooms[A]) S.room = { ...def.rooms[A], ...S.room };
+    // the site's own room for its labels where a big word (tag) took the sequence's room (14, 15: type adapts to the film)
+    if (mode === 'film' && def.roomsOver && def.roomsOver[A]) S.room = { ...S.room, ...def.roomsOver[A] };
+    // the stop's ink piece (site/js/pieces-*.js): it owns the picture; its room (if any) says where the links go
+    const piece = mode === 'film' && INK && INK.PIECES[id] && INK.PIECES[id][A];
+    if (piece) {
+      if (piece.room) S.room = { ...S.room, ...piece.room };
+      const host = document.createElement('div'); host.className = 'ink'; host.dataset.ink = id; inks.appendChild(host);
+      S.ink = { host, piece, depth: piece.depth || 1.06, ctl: null, layers: [] };
+      $$('.tag, .ring', el).forEach(n => n.remove());
+    }
     S.track = mode === 'film' && TL.tracks && TL.tracks[id] ? TL.tracks[id][A] : null;
     if (mode === 'page') {
       el.classList.add('page'); if (def.wide) el.classList.add('wide');
@@ -95,10 +108,14 @@
       if (def.enter === 'luma' && luma.ok && !reduced) S.luma = true;
       // the stop's big word (Bodoni), placed on the frame (fractions), cropped by its edge
       const tg = $('.tag', el);
-      if (tg && def.tag) {
-        tg.classList.add(def.tag.mode);
-        if (def.tag.glow) tg.style.setProperty('--glow', def.tag.glow.join(','));
-        tg.style.setProperty('--ink-c', def.tag.ink); if (def.tag.mode === 'neon') tg.style.setProperty('--core', def.tag.ink);
+      if (tg && def.tag && (!def.tag.aspects || def.tag.aspects.includes(A))) {
+        const pa = x => (x && !Array.isArray(x) && typeof x === 'object' ? x[A] : x);   // per-aspect value
+        const ink = pa(def.tag.ink), glow = pa(def.tag.glow);
+        tg.classList.add(def.tag.mode || def.tag.font || 'ink');
+        if (def.tag.wght) tg.style.fontWeight = def.tag.wght;
+        if (glow) tg.style.setProperty('--glow', glow.join(','));
+        if (def.tag.align) tg.style.setProperty('--ta', def.tag.align);
+        tg.style.setProperty('--ink-c', ink); if (def.tag.mode === 'neon') tg.style.setProperty('--core', ink);
         S.tag = { el: tg, def: def.tag };
       } else if (tg) tg.remove();
       // words that land on the beat (not on luma stops: there the picture carries them in)
@@ -112,6 +129,37 @@
       S.haloVar = def.halo === 'light' ? 'var(--halo-light)' : def.halo === 'dark' ? 'var(--halo-dark)' : '';
     }
     STOPS.push(S);
+  }
+  /* ---- seam graffiti (18): one word per chosen seam, riding SEAM_MARKS; transform + opacity only, one at a time --- */
+  const MARKS = [];
+  {
+    const SM = TL.seamMarks || {}, stopTs = TL.stops.map(s => s.t);
+    for (const [id, word] of Object.entries(C.MARKS)) {
+      const m = SM[id]; if (!m || !m[A] || !m[A].length || !m.t) continue;
+      // never inside a stop's text window
+      let t0 = m.t[0], t1 = m.t[1];
+      for (const T of stopTs) { if (T < t0 + .3 && T + C.WIN > t0) t0 = T + C.WIN; if (T > t1 - .3 && T - C.WIN < t1) t1 = T - C.WIN; }
+      if (t1 - t0 < .35) continue;
+      const el = document.createElement('div'); el.className = 'mark'; el.setAttribute('aria-hidden', 'true'); el.textContent = word;
+      const glow = { burn: '255,150,60', smear: '229,0,1', wipe: '120,170,255', spray: '229,0,1' }[m.mode] || '229,0,1';
+      el.style.setProperty('--glow', glow);
+      $('.type').appendChild(el);
+      MARKS.push({ el, t0, t1, tr: m[A], s0: m[A][0][3] || 1, mode: m.mode });
+    }
+  }
+  function marksFrame(ft) {
+    for (const M of MARKS) {
+      const on = ft > M.t0 && ft < M.t1 && !reduced;
+      tog(M.el, 'on', on);
+      if (!on) { set(M.el, 'opacity', '0'); continue; }
+      const u = (ft - M.t0) / (M.t1 - M.t0), env = C.smooth(Math.min(u / .28, (1 - u) / .28, 1));
+      const a = C.trackAt(M.tr, ft), [x, y] = C.toScreen(CV, a[1], a[2]);
+      const k = C.clamp(a[3] / M.s0, .7, 1.5), sk = M.mode === 'smear' ? -14 * (1 - env) : 0;
+      const sc = (M.mode === 'burn' ? 1 + .12 * (1 - env) : 1) * k;
+      set(M.el, 'transform', `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(a[4] || 0).toFixed(2)}deg) scale(${sc.toFixed(3)}) skewX(${sk.toFixed(2)}deg) translate(-50%,-50%)`);
+      set(M.el, 'opacity', (env * .95).toFixed(3));
+      set(M.el, '--drip', C.smooth((u - .25) / .4).toFixed(2));
+    }
   }
   /* wrap an element's words once in inline-block spans (the text stays the same for screen readers); a .hot span
      is one word. Shared by the beat system and the luma layer. */
@@ -196,6 +244,7 @@
     const heroSafe = C.safeRect(CV, inset, A === '916' ? 18 : 30);
     for (const h of HERO) { h.w = h.el.offsetWidth; h.h = h.el.offsetHeight; h.rest = C.heroRest(CV, A, h.key, heroSafe, h.w, h.h); }
 
+    for (const M of MARKS) M.el.style.fontSize = ((A === '916' ? .2 : .095) * CV.dw).toFixed(1) + 'px';
     for (const S of STOPS) {
       if (S.mode !== 'film') continue;
       const ring = S.room.ring ? C.placeRing(CV, S.room.ring) : null;
@@ -264,10 +313,22 @@
         const tg = S.tag, d = tg.def, size = (d.size[A] || d.size) / 100 * CV.dw;
         tg.el.style.fontSize = size.toFixed(1) + 'px';
         tg.w = tg.el.offsetWidth; tg.h = tg.el.offsetHeight;
-        const [x, y] = C.fracToScreen(CV, d.at[A][0], d.at[A][1]);
+        let [x, y] = C.fracToScreen(CV, d.at[A][0], d.at[A][1]);
+        // the whole word stays on screen (its rotated box inside the safe rect), unless it is meant to be cropped
+        if (!d.crop) [x, y] = C.keepIn(x, y, tg.w, tg.h, (typeof d.rot === 'object' ? d.rot[A] : d.rot) || 0, C.tagRect(SAFE, innerWidth));
         tg.rest = { x, y }; tg.el._transform = null;
       }
       if (S.luma) layoutLuma(S);
+      if (S.ink) {
+        if (!S.ink.ctl) {
+          S.ink.host.classList.add('on');                 // measured visible (text lengths), hidden again below
+          S.ink.ctl = INK.mount(S.ink.host, S.id, A);
+          S.ink.layers = $$('.ink-l', S.ink.host).map(l => ({ el: l, o: parseFloat(l.style.opacity) || 1 }));
+          S.ink.layers.forEach(L => { L.el.style.opacity = '0'; });
+          S.ink.host.classList.remove('on'); S.ink.host._con = false;
+        }
+        for (const L of S.ink.layers) { L.el.style.width = CV.dw + 'px'; L.el.style.height = CV.dh + 'px'; L.el._transform = null; }
+      }
       for (const P of S.parts) { P.el._transform = null; P.fx._transform = null; }
     }
   }
@@ -325,7 +386,7 @@
     const ready = new Promise(res => film.addEventListener('loadeddata', res, { once: true }));
     film.load();
     // every face is loaded before the first frame (hidden tags would otherwise fetch theirs on first show: no FOUT/FOIT)
-    const faces = document.fonts && document.fonts.load ? ['560 1em "Bodoni Moda"', 'italic 400 1em "Instrument Serif"', '500 1em "IBM Plex Mono"']
+    const faces = document.fonts && document.fonts.load ? ['400 1em "Pinyon Script"', '700 1em "UnifrakturCook"', '400 1em "Sedgwick Ave Display"', '500 1em "IBM Plex Mono"']
       .map(f => document.fonts.load(f).catch(() => null)) : [];
     return Promise.all([ready, document.fonts ? document.fonts.ready : null, ...faces]);
   }).then(() => {
@@ -355,16 +416,44 @@
     }
     if (travel && Math.abs(travel.to - to) < 1e-3) return false;
     const plan = C.travelPlan(v, to, END);
-    travel = { from: v, to, t0: performance.now(), ms: plan.ms, plan, dir: Math.sign(to - v) };
+    // a far jump (rail, End, a link) only passes the stops in between: their type stays quiet
+    const skip = ANCH.filter((a, k) => k !== i && a.v > Math.min(v, to) + .3 && a.v < Math.max(v, to) - .3).map(a => a.v);
+    travel = { from: v, to, ti: i, t0: performance.now(), ms: plan.ms, plan, dir: Math.sign(to - v), skip };
     tog(root, 'moving', true);
     return true;
   }
-  // during a travel the same direction is ignored; the opposite direction turns back to the anchor behind
+  /* CHAINED SCROLLING: every further gesture in the same direction moves the target one more stop and the travel is
+     re-planned from where it is, AT ITS CURRENT SPEED (cubic Hermite: position and velocity continuous, no dead stop
+     at the stops it passes, no gesture ever lost). Stops that are skipped keep their text off, so passing them is
+     clean; only the final stop's type plays. */
+  function retarget(i) {
+    const now = performance.now();
+    const p = C.clamp((now - travel.t0) / travel.ms), dp = 1 / Math.max(1, travel.ms);
+    const vel = (travel.plan.at(Math.min(1, p + dp)) - travel.plan.at(p)) / 1;   // film s per ms
+    const from = v, to = ANCH[i].v, D = to - from;
+    if (Math.abs(D) < 1e-3) return false;
+    const ms = Math.max(650, C.travelMs(from, to, END) * .8);
+    // start tangent = current speed, capped so the curve never overshoots the target (Hermite is monotone for m0 <= 3D)
+    const m0 = Math.sign(D) * Math.min(Math.abs(vel * ms), 2.2 * Math.abs(D)) * (Math.sign(vel) === Math.sign(D) ? 1 : 0);
+    const plan = { ms, at: q => { q = C.clamp(q); const q2 = q * q, q3 = q2 * q;
+      return from + D * (3 * q2 - 2 * q3) + m0 * (q3 - 2 * q2 + q); } };
+    const lo = Math.min(from, to), hi = Math.max(from, to), dir = Math.sign(D);
+    // the stops ahead that will only be passed (not the target, not the one we are leaving)
+    const skip = ANCH.filter((a, k) => k !== i && a.v > lo + .3 && a.v < hi - 1e-3 && Math.sign(a.v - from) === dir).map(a => a.v);
+    travel = { from, to, ti: i, t0: now, ms, plan, dir, skip };
+    tog(root, 'moving', true);
+    return true;
+  }
+  const skipped = T => !!(travel && travel.skip && travel.skip.some(x => Math.abs(x - T) < 1e-3));
+  // the same direction during a travel chains one more stop; the opposite direction turns back to the anchor behind
   const go = dir => {
     if (!started) return false;
     if (travel) {
-      // the same direction again: one more stop is queued and taken on arrival (a second gesture is never lost)
-      if (dir === travel.dir) { if (travel.queue) return false; travel.queue = dir; return true; }
+      if (dir === travel.dir) {
+        if (reduced) return goTo(C.clamp((travel.ti != null ? travel.ti : C.nextAnchor(ANCH, v, dir)) + dir, 0, ANCH.length - 1));
+        const ti = C.clamp((travel.ti != null ? travel.ti : C.nextAnchor(ANCH, travel.to, 0)) + dir, 0, ANCH.length - 1);
+        return ti === travel.ti ? false : retarget(ti);
+      }
       // turn back: the nearest anchor behind the current position (the one just left, if not yet passed)
       let j = -1;
       if (dir < 0) ANCH.forEach((a, i) => { if (a.v <= v + 1e-6) j = i; });
@@ -375,16 +464,23 @@
   };
   const idxOf = id => ANCH.findIndex(a => a.id === id);
 
-  // wheel: one gesture = one step; trackpad momentum is the same gesture (a new one needs a 160 ms pause)
-  let lastWheel = 0, used = false, wheelSum = 0;
+  /* wheel: one gesture = one step. Trackpad momentum belongs to its gesture, but a NEW push is heard even while the old
+     momentum is still running (no pause needed): the deltas had decayed and now rise sharply again. A mouse wheel turned
+     repeatedly counts each separated notch. */
+  let lastWheel = 0, used = false, wheelSum = 0, peak = 0, trough = Infinity, stepAt = 0;
   addEventListener('wheel', e => {
     e.preventDefault();
     const now = performance.now();
     // Firefox mouse wheels report lines (deltaMode 1, ~3 per notch); pages are deltaMode 2
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-    if (now - lastWheel > 160 || Math.sign(dy) !== Math.sign(wheelSum)) { used = !!travel && Math.sign(dy) === travel.dir; wheelSum = 0; }
+    // a NEW gesture is always heard: during a travel in its direction go() queues one more stop (13.3)
+    const ad = Math.abs(dy), gap = now - lastWheel, rested = now - stepAt > 220;
+    const pushedAgain = used && rested && trough < peak * .5 && ad > trough * 1.8 + 10;   // new swipe over momentum
+    const notch = used && rested && gap > 80 && ad >= 40 && ad >= peak * .9;               // next mouse-wheel click
+    if (gap > 160 || Math.sign(dy) !== Math.sign(wheelSum) || pushedAgain || notch) { used = false; wheelSum = 0; peak = 0; trough = Infinity; }
     lastWheel = now; wheelSum += dy;
-    if (!used && Math.abs(wheelSum) > 25) { if (go(Math.sign(wheelSum))) used = true; }
+    if (ad > peak) { peak = ad; trough = Infinity; } else trough = Math.min(trough, ad);
+    if (!used && Math.abs(wheelSum) > 25) { if (go(Math.sign(wheelSum))) { used = true; stepAt = now; } }
   }, { passive: false });
   let ty = null;
   addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
@@ -547,8 +643,10 @@
       return;
     }
     const env = C.envelope(ft, S.T, TL.textFx && TL.textFx[S.id]);
+    if (skipped(S.T)) env.on = false;       // a chained travel only passes this stop: its type stays quiet
     tog(S.el, 'on', env.on);
-    if (!env.on) { tog(S.el, 'live', false); for (const R of S.rings) tog(R.el, 'on', false); if (S.moon) tog(S.moon, 'on', false); if (S.tag) tog(S.tag.el, 'on', false); return null; }
+    // off = really off: a far jump (rail, End, chained scroll) leaves a stop without fading it, so zero the inline opacity
+    if (!env.on) { set(S.el, 'opacity', '0'); tog(S.el, 'live', false); for (const R of S.rings) { tog(R.el, 'on', false); set(R.el, 'opacity', '0'); } if (S.moon) tog(S.moon, 'on', false); if (S.tag) { tog(S.tag.el, 'on', false); set(S.tag.el, 'opacity', '0'); } if (S.ink) inkOff(S); return null; }
     const fx = C.stopFx(def, env, reduced);
     const r = C.ride(CV, S.track, ft, S.T, reduced ? 0 : def.ride || 0);
     const s = def.scale ? r.s : 1;
@@ -597,6 +695,7 @@
       set(n, '--sw', (85 - 70 * C.smooth(u)).toFixed(2) + '%');
     }
     if (S.tag) tagFrame(S, ft, env, fx, r);
+    if (S.ink) inkFrame(S, ft, env);
     // luma reveal while entering: the picture's brightest parts carry the words in
     if (S.luma) {
       const lumaOn = env.din > 0 && fx.luma < 1;
@@ -614,6 +713,26 @@
     return S.def.vig && S.def.vig[A] ? { S, fx } : null;
   }
 
+  /* INK: entry progress p (0 at the window's start, 1 at rest) drives the needle / stencil / spray of every item; the
+     layers ride the camera track (depth > 1: a little in front of the scene) and fade on the exit. Transform, opacity
+     and the dash offsets only. */
+  function inkOff(S) {
+    const I = S.ink;
+    if (I.host._con !== false) { I.host._con = false; I.host.classList.remove('on'); for (const L of I.layers) set(L.el, 'opacity', '0'); }
+  }
+  function inkFrame(S, ft, env) {
+    const I = S.ink; if (!I.ctl) return;
+    if (I.host._con !== true) { I.host._con = true; I.host.classList.add('on'); }
+    const span = Math.max(.05, (env.b != null ? env.b : S.T - C.HOLD) - env.a);
+    const p = reduced ? 1 : ft <= S.T ? C.clamp((ft - env.a) / span) : 1;
+    I.ctl.frame(p);
+    const op = reduced ? (env.din > 0 ? 1 - env.din : 1 - env.dout) : ft <= S.T ? C.smooth(p / .18) : 1 - C.smooth(env.dout);
+    const r = C.ride(CV, S.track, ft, S.T, reduced ? 0 : (S.def.ride != null ? S.def.ride : 1));
+    const k = ft > S.T ? I.depth : 1, ax = (r.ax || CV.W / 2) - CV.ox, ay = (r.ay || CV.H / 2) - CV.oy;
+    const tf = `translate(${(CV.ox + r.dx * k).toFixed(2)}px,${(CV.oy + r.dy * k).toFixed(2)}px) translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) scale(${Math.pow(r.s, k).toFixed(4)}) translate(${(-ax).toFixed(1)}px,${(-ay).toFixed(1)}px)`;
+    for (const L of I.layers) { set(L.el, 'transform', tf); set(L.el, 'opacity', (L.o * op).toFixed(3)); }
+  }
+
   /* a stop's big word: neon ignites in steps and is revealed by the light band; ink goes on in four beats */
   function tagFrame(S, ft, env, fx, r) {
     const tg = S.tag, d = tg.def;
@@ -625,7 +744,7 @@
       if (lb.band != null) reveal = Math.min(reveal, C.clamp(lb.band / C.FILM[A].w));
       op *= C.ignite(ft, env.a + .02, C.STEP);
     }
-    const rot = d.rot || 0;
+    const rot = (typeof d.rot === 'object' ? d.rot[A] : d.rot) || 0;
     set(tg.el, 'transform', `translate(${(tg.rest.x + r.dx).toFixed(1)}px,${(tg.rest.y + r.dy).toFixed(1)}px) rotate(${rot}deg) translate(${(-tg.w / 2).toFixed(1)}px,${(-tg.h / 2).toFixed(1)}px)`);
     set(tg.el, 'opacity', C.clamp(op).toFixed(3));
     set(tg.el, 'clipPath', reveal >= 1 ? 'none' : `inset(-30% ${((1 - reveal) * 100).toFixed(1)}% -30% -10%)`);
@@ -653,7 +772,7 @@
     }
     if (!lumaUsed && luma.ok) luma.clear();
     // contrast vignette under the active room (never a box)
-    if (vigOn) {
+    if (vigOn && vigOn.S.parts.length) {
       const P = vigOn.S.parts[0];
       const w = P.rest.w * 1.5, hh = P.rest.h * 1.9;
       set(vig, 'width', w + 'px'); set(vig, 'height', hh + 'px');
@@ -665,7 +784,9 @@
     set(wash, 'opacity', C.smooth(e).toFixed(3));
     const lastV = ANCH[ANCH.length - 1].v;
     const colo = C.clamp(1 - Math.abs(v - lastV) / .3);
-    set(colophon, 'opacity', colo.toFixed(3)); set(colophon, 'pointerEvents', colo > .6 ? 'auto' : 'none');
+    set(colophon, 'opacity', colo.toFixed(3)); set(colophon, 'pointerEvents', colo > .6 ? 'auto' : 'none'); tog(colophon, 'on', colo > .01);
+    if (colo <= .01 && colophon.open) colophon.open = false;
+    marksFrame(ft);
     set(colophon, 'color', e > 0 ? pageInk : '#e9e6dc');
     const chrome = v < 0 ? C.smooth((h.p0 - .55) / .45) : 1;
     set(bar, 'opacity', chrome.toFixed(3)); set(rail, 'opacity', (chrome * .9).toFixed(3));
@@ -675,7 +796,9 @@
       lastNear = near;
       railBtns.forEach((b, i) => { b.classList.toggle('on', i === near); b.setAttribute('aria-current', i === near ? 'step' : 'false'); });
       arrUp.classList.toggle('end', near === 0); arrDown.classList.toggle('end', near === ANCH.length - 1);
-      where.textContent = near === 0 ? '' : label(ANCH[near]);
+      // chrome only (20): the chapter number, never the name the stop's own type already says (and no "— —")
+      const nn = near === 0 ? '' : ((C.STOPS[ANCH[near].id] || {}).n || '');
+      where.textContent = /^\d+$/.test(nn) ? `${nn} / 06` : '';
     }
     if (!travel && Math.abs(ANCH[near].v - v) < 1e-3) {
       const hash = near === 0 ? '' : '#' + ANCH[near].id;

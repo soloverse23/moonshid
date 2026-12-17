@@ -638,3 +638,44 @@ the site review must not treat the current timeline as complete.
    timeline stop, opacity 0, a failed font or a hold flag). Restore/strengthen it (bold, not busy: §14).
 2. NO MORE EDITS TO THE VIDEOS: do not change tools/s*.py, s0_render.py or re-design any shot. Only assembling the existing
    renders (tools/assemble.py) is allowed. All fixes happen in site/.
+
+## 18. USER (03:45) — BINDING for the supervisor/director (refines §13.2 and §14)
+The user LOVED the transitional typography and the graffiti-style texts of the earlier build. Where "too busy" led to
+deleting them, bring them back - with better order and balance (fewer at once, well placed, synced to the film, readable),
+but keep that strong artistic spirit. Bold + balanced, never timid.
+
+## 19. MAIN-AGENT CHANGE (03:44) to site/js/site.js — keep it
+Chained scrolling: a further gesture in the same direction during a travel moves the target one more stop and re-plans
+from the current position at the current speed (retarget(), cubic Hermite, no dead stop, no gesture lost); stops that are
+only passed keep their text off (skipped()). Do not revert to the one-queued-step logic.
+
+## 20. USER CRITIQUE WITH SCREENSHOTS (03:55, phone 9:16 - and the user says the DESKTOP 16:9 versions of these stops are just as weak) — "here the typography is not interesting at all"
+What the user saw, and what is wrong (fix in site/ only):
+1. s1-red (profile in amber): NO stop typography at all - only the header chrome. A key stop resting empty.
+2. s1 Ghame Eshgh close-up: three small mono-caps lines in the top-left corner, like UI labels, and the same name
+   three times ("01 — GHAME ESHGH" header, "GHAME ESHGH — THE SORROW OF LOVE", "WATCH GHAME ESHGH ↗"). Timid, repetitive,
+   generic, unrelated to the image.
+3. s2-arms (from behind, arms to the sea): a small thin italic arc "I must go far, far away." floating in the sky with weak
+   contrast, a stray mono "— POSHTE DARYAHA" block, and a header bug "— — BEYOND THE SEAS" (double dash).
+4. Header wordmark "MOONSHID" top-left changes colour mid-word ("ID" tinted differently) - looks like a bug.
+Direction: each stop = ONE bold, image-specific typographic idea at real display scale (graffiti / hand-made / light),
+composed with the picture (her profile line, the eye, the horizon, the hat brim), synced to the film; one small companion
+line at most; no repeated names; the small mono caps only for chrome. Bring back the loved transitional graffiti type
+(§18), balanced. Check every one of the 15 stops this way on phone and desktop, by proof renders.
+
+## 21. USER SCREENSHOT (04:00, phone) — the final CONTACT stop text is broken
+At s6-hands / Contact on a phone:
+1. "YOUTUBE @SHINENSHID ↗" is drawn ON TOP of the footer "© MOONSHID · FILM CUT FROM HER OWN MUSIC VIDEOS · TYPE: ..."
+   (two blocks overlapping, unreadable).
+2. Ghost text from OTHER stops is still faintly visible: "ROOTS / WATCH MASTAT MIKONAM ↗" at top right, a faded word
+   under the wordmark, and a faint large italic paragraph ("...feelings...") over her cape. Text of inactive stops must be
+   fully hidden (opacity 0 AND not rendered), never half-faded leftovers.
+3. The footer credits line (fonts and licences) does not belong on the main frame; move it to a small, separate place.
+Fix layout so nothing overlaps at any phone size (360x640 to 430x932) and desktop; add an automated overlap test
+(bounding boxes of visible text elements must not intersect; inactive stops' opacity must be 0).
+
+## 22. USER (04:30) — BINDING, overrides "few words only" readings of §13/§14
+Layouts were wrong: do not reduce every stop to 2-4 words beside the picture. Type plays with what is IN the frame: around
+the hat, along the dress outline, behind the face, in the shadows, on the hands, flowing on the carpet border, on walls,
+around moon/plates/beams. Text amount varies per image (long flowing lyric lines are welcome). Desktop freest and most
+ambitious; phone re-created on the same ideas. Think hard: one concept per stop tied to an object, then build.
