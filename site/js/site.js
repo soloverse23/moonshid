@@ -16,7 +16,12 @@
   const still = $('.still'), wash = $('.wash'), vig = $('.vig'), bar = $('.bar'), where = $('.where'), rail = $('.rail');
   const colophon = $('.colophon'), whipBlur = $('#whip feGaussianBlur');
   const streak = $('.streak'), streakLines = $$('.streak line');
-  const tagSvg = $('.tagmark'), tagPaths = $$('.tagmark path'), tagUses = $$('.tagmark use'), spill = $('.wordmark .spill');
+  const tagSvg = $('.tagmark'), spill = $('.wordmark .spill'), wmDef = $('#wmp');
+  // the five neon layers are REAL copies of the tag group, not <use> clones: iOS Safari does not reliably repaint a
+  // <use> shadow tree when the referenced paths' dash/opacity change, so the sign could stay undrawn on iPhones
+  const tagUses = $$('.tagmark use').map(u => { const g = wmDef.cloneNode(true); g.removeAttribute('id'); g.setAttribute('class', u.getAttribute('class')); u.replaceWith(g); return g; });
+  const tagPaths = [...wmDef.querySelectorAll('path')];
+  const tagCopies = tagPaths.map((_, i) => tagUses.map(g => g.querySelectorAll('path')[i]));
   const HM = TL.heroMeta && TL.heroMeta[A];      // the hero's own measurements (hero_meta.json), when exported
   const wmBox = HM && Array.isArray(HM.wordmark) ? HM.wordmark : null;
   if (wmBox && wmBox.length >= 4) C.HERO[A].wordmark = [C.HERO[A].axis || (wmBox[0] + wmBox[2] / 2) / C.FILM[A].w, (wmBox[1] + wmBox[3] / 2) / C.FILM[A].h, 'c'];
@@ -195,6 +200,8 @@
   const I_SVG = [[1109.14, 56], [1052.64, 306]];          // the I's ends in the tag's viewBox (skew applied)
   const BURN = [3, 0, 6, 1, 9, 4, 7, 2, 10, 5];            // T0 burn-out order (the I is not in it)
   const tagLen = tagPaths.map(p => { try { return p.getTotalLength() || 1; } catch (e) { return 1; } });
+  // dashes in real path units (no pathLength scaling, which WebKit has handled inconsistently), set inline on every copy
+  tagCopies.forEach((cs, i) => cs.forEach(c => { c.removeAttribute('pathLength'); c.style.strokeDasharray = `${tagLen[i]}px ${tagLen[i]}px`; c.style.strokeDashoffset = `${tagLen[i]}px`; }));
   const tagCum = (() => { let acc = 0; const tot = tagLen.reduce((a, b) => a + b, 0); return tagLen.map(l => { const r = [acc / tot, (acc + l) / tot]; acc += l; return r; }); })();
   const DRAW0 = 250, DRAW = 1500, IGN = 140;               // ms after the reveal: draw, then 2-3 ignition flickers
   let readyAt = 0;
@@ -571,10 +578,10 @@
     const g = ns.glow, tb = ns.tube;
     tagUses.forEach((u, i) => set(u, 'opacity', (i < 3 ? g : i === 3 ? tb : Math.min(1, tb + .2)).toFixed(3)));
     set(spill, 'opacity', (g * .9 * (1 - C.smooth(h.p0 / .45))).toFixed(3));
-    tagPaths.forEach((pa, i) => {
+    tagCopies.forEach((cps, i) => {
       const [c0, c1] = tagCum[i];
       const d = reduced ? 1 : C.clamp((ns.draw - c0) / Math.max(1e-3, c1 - c0));
-      set(pa, 'strokeDashoffset', (1 - d).toFixed(4));
+      const off = ((1 - d) * tagLen[i]).toFixed(2) + 'px';
       let o = 1, flash = false;
       if (i === WM_I) o = h.p0 > 0 && !reduced ? 0 : 1;
       else if (!reduced) {
@@ -582,8 +589,7 @@
         flash = h.p0 >= b && h.p0 < b + .035;
         o = h.p0 < b + .035 ? 1 : 1 - C.clamp((h.p0 - b - .035) / .065);
       } else o = 1 - C.smooth(h.p0 / .5);
-      set(pa, 'opacity', o.toFixed(3));
-      set(pa, 'stroke', flash ? '#fff7f2' : '');
+      for (const pa of cps) { set(pa, 'strokeDashoffset', off); set(pa, 'opacity', o.toFixed(3)); set(pa, 'stroke', flash ? '#fff7f2' : ''); }
     });
     // the I survives: it slides and stretches onto the S1 bar (STREAK_01), lands in the last 0.25 s, and crosses to
     // the film's own bar over the last 2 frames
