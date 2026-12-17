@@ -1,0 +1,42 @@
+{
+ "pass": false,
+ "problems": [
+  {
+   "where": "9:16 C>D dive, frames 163-166 (6.79-6.92 s)",
+   "what": "The dive still passes through a near-flat, murky brown wash. Edge sharpness drops from 3.5 to 0.5 and frame std from 54 to 21, and frame #164 is an almost featureless brown field. This repeats the round-1 fault. The 16:9 dive is fine: sharpness stays at 2.1 or above.",
+   "fix": "The camera keys in SEAM_MARKS cd 916 whip x from -582 to 72 in 3 frames, so the camera pans past the headlight cluster. Remove that whip. Instead, center the cluster in the 9:16 window before the push and keep the headlight cores and the amber streak in frame on every frame. Cap the glare wash at about 0.4 gain during the pan. Set a gate in code: sharpness of at least 1.5 and std of at least 35 on every frame from 6.7 to 7.3 s.",
+   "severity": "high"
+  },
+  {
+   "where": "9:16 E / plates stop / OUT, frames 266-374 (11.1-15.6 s)",
+   "what": "After the plates land (luma 114 at frame 266), the camera glides off them onto her dark hair. Luma falls to 21 by frame 280 and stays around 30 through the stop. That is a visible dim, and the plates motif is gone. The plates stop (frame 307) is an extreme close-up: her lit eye is cut at the left edge (x about 0.1) and the other eye is in darkness. The 9:16 OUT then becomes a generic lens-flare star on her catchlight, not the planned push into the saucer glaze.",
+   "fix": "For 9:16, use a shot where the face and the saucers fit a vertical frame: #37 at 173.0-175.7 or #34, as the brief allows. Or choose a camera on #32 that puts her lit eye at about 0.35 W and keeps the saucer column in the other half. Keep the eye at about 0.35-0.4 W and 0.33 H, and keep mean luma at 45 or above through the stop. End 9:16 the way 16:9 ends: push into the palest saucer's glaze and export RINGS for 9:16.",
+   "severity": "high"
+  },
+  {
+   "where": "Amber stop at 9.2917 s (frame 223), GE #19 at 96.875",
+   "what": "Her eye is closed in both aspects. In 9:16 the lashes sit in the top-left corner (about 0.17, 0.17), so the frame's subject is her dark nose and cheek. This misses the charisma criteria (eyes, gaze, light).",
+   "fix": "Score #19 from 94.1 to 97.2 for eye openness and lash light, and use the best frame within ±6 frames. If no open-eye frame exists, keep the closed eye but reframe camD for 9:16 between 8.9 and 9.7 s so the rim-lit lashes sit near (0.45, 0.33). Then re-measure the TEXT_ROOM.",
+   "severity": "major"
+  },
+  {
+   "where": "16:9 B, 0.5-4.5 s",
+   "what": "The image is very dark: mean luma about 12 for 4 s. The red face fills only the right third, and the 9:16 red stop is soft at native resolution (1.1x upscale, Laplacian variance about 1.5 at the eye).",
+   "fix": "Optional: in 16:9, zoom about 1.15 with cx toward her face. Lift the red gain slightly so the face reads; do not lift the black.",
+   "severity": "minor"
+  },
+  {
+   "where": "16:9 IN, frame 6",
+   "what": "A second red-lit face appears faintly at the left, from #16. The builder says it is her. It is still worth checking that no one reads it as another person.",
+   "fix": "Check it at 4K. If there is any doubt, keep it outside the band's matte.",
+   "severity": "minor"
+  },
+  {
+   "where": "All stops (frames 70-89, 214-233, 298-317)",
+   "what": "Each stop is a hard 20-frame freeze (frame difference 0.00) placed inside slow motion, so it can read as a pause.",
+   "fix": "Optional: keep a 0.1-0.2x drift so motion stays under 1 px/frame without stopping completely.",
+   "severity": "minor"
+  }
+ ],
+ "praise": "Measured directly: both seams verify at 0.000 (s0 to s1, s1 to s2). Each master has 374 frames at 1080x1920 and 1920x1080. The watch copies are h264 yuv420p with faststart. There are no frame-difference spikes and no crop bars; the pure-black sides in the 9:16 IN are night outside the band, not bars. The 16:9 cut is strong: the neon band reveal, the B>C bokeh condensation, the D>E amber discs into plates, and the push into the saucer that burns to white all approach the S4-S6 level. The IN band reveal works in both aspects. The 9:16 dive, plates section and amber framing need the fixes listed above."
+}

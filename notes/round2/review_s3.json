@@ -1,0 +1,36 @@
+{
+ "pass": false,
+ "problems": [
+  {
+   "where": "s3-door STOP, film 6.625 s (frame 159), MM #61 96.12, both aspects",
+   "what": "At the stop she is a small full-length figure. Her face is about 95 px wide in 9:16 and about 80 px in 16:9, so the eyes are around 10 px and the gaze cannot be read. It is a handsome postcard, but it is not 'her at her most charismatic' (eyes, gaze, mouth), and it falls well short of the S4-S6 stops. A viewer resting on this stop sees the door, not her.",
+   "fix": "16:9: during the stop, push #61 to z≈1.7, which the 3456-px source still covers at 1:1 or better. Keep her face in the left-centre third (face about 140 px) and keep the sunlit wall at right as the room. Recompute TEXT_ROOM and TRACKS. 9:16: there is no zoom headroom without upscaling. Move the door stop onto B #0 at its medium-close frame (film ≈4.0-4.2 s, eyes to camera with catchlight, face about 300 px; score C1-C6). Put the room on the ochre wall or lintel above the door at right. Let #61's pull-back run after it as motion. If the director keeps #61, at least use the z≈1.12 limit with the face high in the left third.",
+   "severity": "major"
+  },
+  {
+   "where": "s3-door TEXT_ROOM (9:16 602,131,454,501; 16:9 1081,24,510,395) at frame 159",
+   "what": "I measured the room at a mean luma of 112. Oxblood #4a0f0d against it is 3.16:1 at the median but 2.68:1 (9:16) and 2.76:1 (16:9) on the darker 10% of the wall. That fails the 3:1 contract, and §9 forbids a flat box, so the image itself has to carry the contrast.",
+   "fix": "Raise the feathered sunlit-wall lift in the room from 1.15× to about 1.35-1.4× (warm, wall only, shaped like natural sun, held through the stop ±0.4 s). Target room p10 luma ≥ 140 so oxblood is ≥ 3.3:1 everywhere. Re-measure, re-export LIGHT and TEXT_ROOM, and report the numbers to the typography agent.",
+   "severity": "major"
+  },
+  {
+   "where": "s3-red, frames 54-60",
+   "what": "A's fruit is an orange-brown pomegranate, and B's registered target reads as a glossy red apple, not B's pomegranate. The registration itself is good (9:16 about 10 px; 16:9 within about 30-75 px).",
+   "fix": "Optional: register onto an actual pomegranate in B's bowl (the dark-red grains cluster), or warm A toward red during the push.",
+   "severity": "minor"
+  },
+  {
+   "where": "s3-door seam, 9:16 frame 104",
+   "what": "A faint ghost of B's fruit bowl lingers over C's torso.",
+   "fix": "End B's opacity 1-2 frames earlier in the bowl region, or blur it more.",
+   "severity": "minor"
+  },
+  {
+   "where": "s3-carpet TEXT_ROOM 9:16 (40,1180,380,600)",
+   "what": "The room sits in deep shadow: luma 17 in 9:16 and 24 in 16:9. Oxblood is impossible there; only light glyphs work (white is 17-19:1).",
+   "fix": "No S3 change. Tell the typography agent to use a light colour there.",
+   "severity": "minor"
+  }
+ ],
+ "praise": "The builder's measurements hold up. Both handoffs measure 0.000 with handoffs.verify: S2→S3 against the finished S2 render (01:28) and S3→S4. The first 3 frames are the exact gold (253,217,166) and identical to each other. The last 13 frames ease into an exact freeze. Both aspects have 293 frames, no isolated frame-difference spikes, no flash frames, and no black edges (minimum edge-row median luma 10). Sharpness dips only as smooth deliberate blur ramps (red push, world turn). Mean luma has no dip-and-rebound and falls with the content to 46-48. The gold→sun→real-flare opening is lovely. The red-to-red registration in 9:16 is tight. The world-turn onto the carpet and the carpet stop (104.40, eyes closed serenely, sharp, frozen on a real frame) reach S4-level craft. The graffiti is cleanly painted out, and only she appears. The pass needs fixes to the door stop's charisma and the door room's contrast. Files: /Users/mosiho/Projects/Moonshid/footage/work/s3/out/film_916.mov and film_169.mov. Sheets: /private/tmp/claude-501/s/761148847551/scratchpad/sup3/a916.jpg, b916.jpg, a169.jpg, b169.jpg, c916.jpg, c169.jpg, crops.jpg."
+}

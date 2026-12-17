@@ -1,0 +1,48 @@
+{
+ "pass": false,
+ "problems": [
+  {
+   "where": "film_169.mov frames 53-59 (HANDOFF_01 169 window, tools/handoffs.py HANDOFF_01 cam '169': (0,.66,.50,1.25))",
+   "what": "A red-lit human face profile in a car window, plus a teal glint and a second red line, is clearly visible at the left of the frame (around x 250-450 px). The source, GE #16, is on DIRECTION.md's 'Never' list (line 138), so this face may be a man. It also breaks the HANDOFF_01 contract that only the bar is lit. 916 is clean: its window shows only the bar.",
+   "fix": "The supervisor, who owns handoffs.py, should reframe the 169 cam to a window around the bar only, e.g. centre x about .80-.83 with z about 1.9-2.2, so that everything left of the bar band is luma <= 4 (check in code: no pixel with R>40 outside the bar mask). Then update STREAK_01['169'] from a seq re-render, re-render the last 7 frames of the hero film_169 and S1's opening, and run handoffs.verify. Better still, replace #16 with a frame from an allowed shot, or with a fully generated bar, to remove the identity risk completely.",
+   "severity": "critical"
+  },
+  {
+   "where": "hero_916.png / loop_916 / film_916 composition",
+   "what": "The 9:16 hero is 83% dark (luma <20), which is worse than the 70% 'flat black coat' the director wanted fixed. The sky and sun occupy only the top ~9% (rows are more than 50% dark from y=172 on). The hat crown is cut by the top edge: 233 px in 916 and 175 px in 169. On a phone it reads as a black slab with a sliver of sunset, far below S4-S6 craft.",
+   "fix": "Do the optional z<1 framing: scale the plate to about 0.75-0.8 and extend a generated sunset sky above it. Complete the cut crown as a pure black silhouette. Place the sun and brim at y about .22-.35 so the eclipse circle is legible. Keep the wordmark box on the coat at luma <= 20. Then recompute hero_meta and HERO_T0 target/zmax and send the numbers to the supervisor.",
+   "severity": "major"
+  },
+  {
+   "where": "footage/assembled/web/media/loop_169.mp4 (and loop_916.mp4)",
+   "what": "The web H.264 loops jump at the wrap, although the ProRes loops do not (ProRes wrap/median ratio is 0.97 for 169 and 1.13 for 916). In the mp4s the ratio is 6.0 for 169 (0.371 vs 0.062) and 10.9 for 916. In 169, 477 of the 16 px tiles change by more than 1 level at the wrap, against a median of 117 per step, mostly in the wheat (y>1120). The I-frame re-sharpens the texture every 6 s, which is a visible pulse.",
+   "fix": "Encode with -x264-params keyint=144:min-keyint=144:scenecut=0 and a lower crf (about 10). Alternatively, encode two concatenated loops and keep the second, so the end predicts into a matching start. Re-measure until the wrap is <= 1.2x the median and the tile count at the wrap is about the median. assemble.py's owner has to adopt the same command.",
+   "severity": "major"
+  },
+  {
+   "where": "hero_169.png silhouette edge (face profile, hair, right side of the brim) at 1:1",
+   "what": "The rim light and key edge make a ragged, chalky, pale cut-out outline along the face profile and hair. A desktop viewer at 2560 can see it as a sticker edge.",
+   "fix": "Feather the key by 1-2 px. Drive the rim from a 3 px-smoothed edge normal and mask, and fade the rim where the edge is noisy (high local curvature/gradient variance).",
+   "severity": "major"
+  },
+  {
+   "where": "film_916.mov frames 34-40 (fall into black)",
+   "what": "The fall is uneven. Mean luma drops by 1.0, 1.6, 0.8, 1.7, 2.6, 0.7 per frame, an alternating judder. In 169 the fall is monotonic.",
+   "fix": "Use a single monotonic ease for the darks-first dying curve in 916.",
+   "severity": "minor"
+  },
+  {
+   "where": "film_916/169 frame 0 vs hero_*.png / loop frame 0",
+   "what": "Film frame 0 is uniformly darker than the still by about 1.6 levels (signed RGB -1.6 in 916, mean abs 1.41 in 169), while the loop matches the still within 0.43. This looks like a range or matrix mismatch in the film encode.",
+   "fix": "Encode the film with the same colour range, matrix and tags as the loops; target film f0 vs still < 0.6.",
+   "severity": "minor"
+  },
+  {
+   "where": "seam 01",
+   "what": "handoffs.verify(s0/out, s1/out) still cannot run: S1's film_916.mov had no moov atom (it was still being written).",
+   "fix": "Re-run verify after S1 finishes and after the 169 reframe.",
+   "severity": "minor"
+  }
+ ],
+ "praise": "The ProRes zero-pulse proof holds when I measure it myself. The silhouette core (eroded 16 px) shows 0.0 change in every frame. Global luma std is 0.0069 (916) and 0.0074 (169). Wrap/median is 1.13 and 0.97. The still, loop frame 0 and masters are identical (cmp), with no black edges at any frame of T0. The wordmark boxes measure p90 luma 6.0 and 7.7. In 16:9 the 'eclipse at sunset' is beautiful: the indigo-rose-gold sky, the sun behind the head and the gold wheat reach the S4-S6 level. Its fall into black, darks first, ends cleanly on the bar."
+}

@@ -1,0 +1,30 @@
+{
+ "pass": false,
+ "problems": [
+  {
+   "where": "S6 stop 'hat' 5.6 s (frame 134), both aspects. GE 3391 in tools/s6.py",
+   "what": "The report calls this a 'clean 3/4 profile, rim-lit, eye open'. On screen it is a near-black silhouette. Over a 500x500 px face crop in 9:16, median luma is 5, the 95th percentile is 33, and only 1.3% of pixels are above 40 (16:9 crop mean is 11). The eyes sit completely under the brim shadow and only a faint rim on the lips and nose shows. On a phone this stop shows a hat and no face, so it fails the rule that every stop shows her charisma (eyes, gaze, light).",
+   "fix": "Keep the silhouette-under-the-moon idea and the hat registration. Inside stop ±0.6 s, add a soft cool moon key on her face (a face-tracked radial gain of about 2.5-3x, tint around 0.9/0.97/1.1) plus a thin rim glow on the side facing the moon. Target: face median luma ≥ 35, eye region ≥ 25. If GE 3391's eye stays hidden under the brim at any gain, choose a GE #28 frame with the chin raised and the eye catching light. Re-render S6 only, then re-run handoffs.verify on 5|6 and check the H.ENDING contract.",
+   "severity": "major"
+  },
+  {
+   "where": "S5 stop 'walk' 3.4 s (BG 180)",
+   "what": "Only her lips are lit: both eyes are fully under the blue hat's brim shadow, and the lips are visibly parted (gap looks above the 15% rule). It reads moody, but there is no gaze. It is the weakest of the face stops after s6-hat.",
+   "fix": "Score BG 170-200 for frames where the chin lifts and the beam reaches the eye line, with lips closed. Otherwise add a small face-tracked lift on the upper face (gain about 1.6 under the brim) during the hold. Do this in the same pass if S5 is re-rendered anyway; otherwise defer it.",
+   "severity": "minor"
+  },
+  {
+   "where": "Exit from the S4 'forest' hold (frames 188-191) and the S5 'walk' hold (frames 92-95), both aspects",
+   "what": "The holds are clean (frame diff 0.1-0.4), but motion restarts with a 3-frame kick (diffs 0.1 → 5.4 → 15 → 19 in S4 9:16, 0.4 → 7.6 → 17.7 → 22.9 in S5). The approach decelerates over only 3 frames too (13 → 4 → 0.1). When scrolling slowly this reads as a jolt. The mandala stop eases properly by comparison.",
+   "fix": "Stretch the time-remap or camera ease into and out of these holds to about 8 frames (smoothstep) without moving the hold itself. Fold it into the next S4/S5 render; no separate pass needed.",
+   "severity": "minor"
+  },
+  {
+   "where": "S4 pull-out from the carpet lock to the mandala (frames 45-61)",
+   "what": "Mean luma swings 47 → 59 → 53 → 62 → 52 during the fast pull: two ±5 bumps, which may read as slight breathing.",
+   "fix": "Optional: put a luma-normalising gain curve on the mandala layer over 1.85-2.55 s that clamps the global mean within ±3.",
+   "severity": "minor"
+  }
+ ],
+ "praise": "I measured this myself rather than taking the report on trust. All three seams (S3|S4 against S3's latest 01:20 render, S4|S5, S5|S6) verify at 0.000 in both aspects. Frame-difference spike detection finds no pops; the only luma jumps are the approved halo-to-brim burn and the lips crash-push. There are no black crop edges (the dark border frames in S6 are the night sky), no subtitles or logos, and no man in frame: the guitar hand at the maroon seam has dark nail polish, so it is hers. Holds are near-still: S6 moon, hat and hands diff ≤ 0.8, S5 rays ≤ 1.4, the forest and walk interiors 0.1-0.4. The mandala stop is excellent, with sharp eyes straight into the lens. Rays (arms widest), the beam seams, the light-to-disc move and the night world all keep their round-1 craft. S4 opening luma holds at 47 through the lock in both aspects. Sheets are in /private/tmp/claude-501/s/761148847551/scratchpad/rev456/."
+}

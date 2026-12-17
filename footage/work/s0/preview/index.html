@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moonshid — S0 test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400&family=Vazirmatn:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root { --neon: #ff3b1f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; color: #f3e6d6; font-family: "Exo 2", system-ui, sans-serif; }
+  body { height: 420vh; }
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #000; }
+  .stage img, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .loop { transition: opacity .5s; }
+  .loop.off { opacity: 0; }
+  .grain { position: absolute; inset: -50%; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain .6s steps(4) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} }
+
+  /* the name, written in neon on her back, where the music video wrote it */
+  .neon { position: fixed; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+    font-weight: 300; letter-spacing: .14em; color: #ffd2c4;
+    text-shadow: 0 0 .06em #fff3, 0 0 .18em var(--neon), 0 0 .5em var(--neon), 0 0 1.2em #ff3b1f88; }
+  .neon span { opacity: 0; }
+  .neon span.on { opacity: 1; animation: flick .5s linear 1; }
+  @keyframes flick { 0%{opacity:0} 10%{opacity:1} 20%{opacity:.2} 35%{opacity:1} 50%{opacity:.6} 60%{opacity:1} }
+  .neon[lang="fa"] { font-family: "Vazirmatn", sans-serif; letter-spacing: 0; }
+
+  .copy { position: fixed; transition: opacity .4s; }
+  .copy p { font-size: 15px; line-height: 1.5; opacity: .85; max-width: 30ch; }
+  .copy .btn { display: inline-block; margin-top: 18px; padding: 12px 20px; border: 1px solid #f3e6d655;
+    border-radius: 999px; color: #f3e6d6; text-decoration: none; font-size: 14px; letter-spacing: .04em;
+    backdrop-filter: blur(6px); background: #0004; }
+  .phone .copy { left: 24px; right: 24px; bottom: calc(40px + env(safe-area-inset-bottom)); text-align: center; }
+  .phone .copy p { margin: 0 auto; }
+  .desk .copy { left: 6vw; top: 14vh; }
+  .desk .copy p { color: #1a120a; opacity: .8; font-size: 17px; }
+  .desk .copy .btn { color: #1a120a; border-color: #1a120a55; background: #fff2; }
+  [dir="rtl"] .copy, .copy[dir="rtl"] { font-family: "Vazirmatn", sans-serif; }
+
+  .lang { position: fixed; top: calc(16px + env(safe-area-inset-top)); right: 16px; z-index: 5; background: #0006;
+    color: #f3e6d6; border: 1px solid #f3e6d644; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; }
+  .hud { position: fixed; left: 12px; top: calc(16px + env(safe-area-inset-top)); font: 11px/1.4 ui-monospace, monospace;
+    color: #fff8; z-index: 5; }
+  .next { position: fixed; inset: 0; display: grid; place-items: center; font-size: 13px; letter-spacing: .3em;
+    color: #ff3b1f; opacity: 0; transition: opacity .6s; text-transform: uppercase; pointer-events: none; }
+  .next.on { opacity: .9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <img class="hero" alt="">
+  <video class="film" muted playsinline preload="auto"></video>
+  <video class="loop" muted playsinline loop autoplay preload="auto"></video>
+  <div class="grain"></div>
+</div>
+<div class="neon" aria-label="Moonshid"></div>
+<div class="copy">
+  <p class="line"></p>
+  <a class="btn" href="#"></a>
+</div>
+<p class="next">S1 · night →</p>
+<button class="lang" type="button">فارسی</button>
+<div class="hud"></div>
+
+<script>
+(() => {
+  const phone = matchMedia('(max-aspect-ratio: 1/1)').matches;
+  document.documentElement.classList.add(phone ? 'phone' : 'desk');
+  const a = phone ? '916' : '169';
+  const $ = s => document.querySelector(s);
+  const hero = $('.hero'), film = $('.film'), loop = $('.loop'), neon = $('.neon');
+  hero.src = `media/hero_${a}.jpg`;
+  loop.src = `media/loop_${a}.mp4`;
+  film.src = `media/film_${a}.mp4`;
+
+  // where the neon name sits in the source frame (fraction of the rendered video), and its size
+  const SRC = phone ? { w: 1080, h: 1920, x: .475, y: .493, size: .072 } : { w: 1920, h: 1080, x: .608, y: .493, size: .034 };
+
+  const text = {
+    en: { name: 'MOONSHID', line: 'Persian poetry, sung into the present.', btn: 'Listen · Poshte Daryaha', dir: 'ltr', other: 'فارسی' },
+    fa: { name: 'مونشید', line: 'شعر فارسی، با صدای امروز.', btn: 'بشنوید · پشت دریاها', dir: 'rtl', other: 'English' }
+  };
+  let lang = 'en';
+  function write() {
+    const t = text[lang];
+    neon.lang = lang;
+    // Persian letters must stay joined, so it lights up as one word; English types letter by letter
+    const parts = lang === 'fa' ? [t.name] : [...t.name];
+    neon.innerHTML = parts.map(c => `<span>${c}</span>`).join('');
+    [...neon.children].forEach((s, i) => setTimeout(() => s.classList.add('on'), 500 + i * 140));
+    $('.copy .line').textContent = t.line;
+    $('.copy .btn').textContent = t.btn;
+    $('.copy').dir = t.dir;
+    $('.lang').textContent = t.other;
+    place();
+  }
+  $('.lang').onclick = () => { lang = lang === 'en' ? 'fa' : 'en'; write(); };
+
+  // keep the name on her back whatever shape the screen is (object-fit: cover math)
+  function place() {
+    const W = innerWidth, H = innerHeight, k = Math.max(W / SRC.w, H / SRC.h);
+    const dw = SRC.w * k, dh = SRC.h * k;
+    neon.style.left = `${(W - dw) / 2 + dw * SRC.x}px`;
+    neon.style.top = `${(H - dh) / 2 + dh * SRC.y}px`;
+    neon.style.fontSize = `${dw * SRC.size * (lang === 'fa' ? 1.5 : 1)}px`;
+  }
+  addEventListener('resize', place);
+  write();
+
+  // scroll -> film time. First 70% of the scroll plays T0 (2.5 s), the rest rests in black.
+  const DUR = 2.5;
+  let time = 0;
+  function tick() {
+    const max = document.body.scrollHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, scrollY / max));
+    const target = Math.min(DUR, p / .7 * DUR);
+    time += (target - time) * .2;
+    if (Math.abs(target - time) < .004) time = target;
+    if (film.readyState >= 1 && !film.seeking && Math.abs(film.currentTime - time) > 1 / 48) film.currentTime = time;
+    const moving = time > .02;
+    loop.classList.toggle('off', moving);
+    if (moving && !loop.paused) loop.pause();
+    if (!moving && loop.paused) loop.play().catch(() => {});
+    const fade = Math.max(0, 1 - time / .6);
+    neon.style.opacity = fade;
+    $('.copy').style.opacity = fade;
+    $('.next').classList.toggle('on', time > DUR - .05);
+    $('.hud').textContent = `S0 test · ${a} · film ${time.toFixed(2)}s`;
+    requestAnimationFrame(tick);
+  }
+  // iOS paints seeked frames only after one play
+  addEventListener('touchstart', () => film.play().then(() => film.pause()).catch(() => {}), { once: true, passive: true });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

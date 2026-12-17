@@ -1,0 +1,27 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# personal screen captures
+Screen Recording*
+
+# footage: sources, masters and renders are too large for GitHub (~10 GB)
+*.webm
+*.mov
+*.npz
+*.npy
+footage/src/
+footage/preview/
+footage/assembled/*.mp4
+footage/assembled/master/
+footage/work/**/*.mp4
+footage/work/**/*.png
+footage/work/**/*.jpg
+
+# scratch
+*.log
+*.lock
+*.bak
+*.orig
+footage/work/site/lyr/done
+footage/work/site/lyr/log

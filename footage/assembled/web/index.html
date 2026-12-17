@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moonshid — assembled film (S0 + S1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300&family=Vazirmatn:wght@300&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #000; color: #f3e6d6; font-family: system-ui, sans-serif;
+    overscroll-behavior: none; touch-action: none; }
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #000; }
+  .stage video, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* the hero lives in .cam; T0 is a transform on .cam, so the loop never hands off to another video */
+  .cam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+  .dark { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  .film { opacity: 0; }
+  .grain { position: absolute; inset: -50%; pointer-events: none; opacity: .08; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain .6s steps(4) infinite; }
+  @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} }
+
+  /* placeholder name (typography is designed later, in the site phase) */
+  .neon { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+    font: 300 1em "Exo 2", sans-serif; letter-spacing: .14em; color: #ffd2c4;
+    text-shadow: 0 0 .18em #ff3b1f, 0 0 .5em #ff3b1f, 0 0 1.2em #ff3b1f88; }
+
+  .loading { position: fixed; inset: 0; display: grid; place-items: center; background: #000; z-index: 9;
+    font: 12px/1 ui-monospace, monospace; letter-spacing: .2em; color: #ff3b1f; transition: opacity .6s; }
+  .loading.done { opacity: 0; pointer-events: none; }
+  .dots { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; z-index: 5; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid #f3e6d699; transition: background .3s; }
+  .dots i.on { background: #f3e6d6; }
+  .hud { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 5;
+    font: 11px/1.5 ui-monospace, monospace; color: #fff9; }
+  .free { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 5; font: 11px ui-monospace, monospace;
+    background: #0007; color: #fffc; border: 1px solid #fff4; border-radius: 99px; padding: 5px 10px; }
+  .free.on { background: #ff3b1f; color: #000; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <video class="film" muted playsinline preload="auto"></video>
+  <div class="cam">
+    <img class="hero" alt="">
+    <video class="loop" muted playsinline loop preload="auto"></video>
+    <div class="neon">MOONSHID</div>
+  </div>
+  <div class="dark"></div>
+  <div class="grain"></div>
+</div>
+<nav class="dots"></nav>
+<div class="hud"></div>
+<button class="free" type="button">free scroll: off</button>
+<div class="loading">LOADING <span>0%</span></div>
+<script src="timeline.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const phone = matchMedia('(max-aspect-ratio: 1/1)').matches;
+  const A = phone ? '916' : '169';
+  const SRC = phone ? { w: 1080, h: 1920 } : { w: 2560, h: 1440 };
+  // where T0 falls into (her back) and where the placeholder name sits, as fractions of the frame
+  const TARGET = phone ? { x: .5, y: .501 } : { x: .615, y: .501 };
+  const NAME = phone ? { x: .475, y: .493, size: .072 } : { x: .608, y: .493, size: .034 };
+  const ZMAX = phone ? 2.6 : 4.2;
+
+  const film = $('.film'), loop = $('.loop'), hero = $('.hero'), cam = $('.cam'), dark = $('.dark'), neon = $('.neon');
+  hero.src = `media/hero_${A}.jpg`;
+
+  /* ---- the virtual timeline --------------------------------------------------------------
+     v < 0 : T0, the camera pushes into her back on the living loop (v from -T0 to 0)
+     v >= 0: the site film (S1 onward), v is film seconds                                     */
+  const T0 = 2.5, END = TIMELINE.filmDuration - 0.05;
+  const stops = [{ id: 'hero', t: -T0 }, ...TIMELINE.stops, { id: 'end', t: END }];
+  $('.dots').innerHTML = stops.map(() => '<i></i>').join('');
+  let v = -T0;
+
+  // ---- load everything into memory first (no range requests, every seek is local) ----------
+  async function blob(url, onp) {
+    const r = await fetch(url), len = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (len) onp?.(got / len); }
+    return URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+  }
+  Promise.all([
+    blob(`media/loop_${A}.mp4`),
+    blob(`media/film_${A}.mp4`, p => $('.loading span').textContent = Math.round(p * 100) + '%')
+  ]).then(([l, f]) => {
+    loop.src = l; film.src = f;
+    loop.play().catch(() => {});
+    film.addEventListener('loadeddata', () => $('.loading').classList.add('done'), { once: true });
+    film.load();
+  });
+  addEventListener('touchstart', () => { film.play().then(() => film.pause()).catch(() => {}); loop.play().catch(() => {}); }, { once: true, passive: true });
+
+  // ---- cover math: where a frame fraction lands on screen -----------------------------------
+  function cover() {
+    const W = innerWidth, H = innerHeight, k = Math.max(W / SRC.w, H / SRC.h);
+    const dw = SRC.w * k, dh = SRC.h * k;
+    return { W, H, dw, dh, ox: (W - dw) / 2, oy: (H - dh) / 2 };
+  }
+  function placeName() {
+    const c = cover();
+    neon.style.left = `${c.ox + c.dw * NAME.x}px`;
+    neon.style.top = `${c.oy + c.dh * NAME.y}px`;
+    neon.style.fontSize = `${c.dw * NAME.size}px`;
+  }
+  addEventListener('resize', placeName); placeName();
+
+  // ---- anchors: one gesture travels to the next stop, the film plays in between -------------
+  let travel = null, free = false;
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function go(dir) {
+    if (travel) return;
+    const cur = stops.findIndex(s => Math.abs(s.t - v) < .05);
+    let i = cur >= 0 ? cur + dir : (dir > 0 ? stops.findIndex(s => s.t > v) : stops.map(s => s.t < v).lastIndexOf(true));
+    if (i < 0 || i >= stops.length) return;
+    const from = v, to = stops[i].t, dist = Math.abs(to - from);
+    // pace by how much film it covers: a fast, even glide through the transitions
+    const ms = Math.min(4200, 650 + dist * 360);
+    travel = { from, to, t0: performance.now(), ms };
+  }
+  // wheel: one gesture = one step. A trackpad's momentum is the same gesture (events keep coming
+  // without a gap), so it can never trigger a second jump. A new gesture needs a 160 ms pause.
+  let lastWheel = 0, used = false, wheelSum = 0;
+  addEventListener('wheel', e => {
+    e.preventDefault();
+    if (free) { v = Math.min(END, Math.max(-T0, v + e.deltaY * .006)); return; }
+    const now = performance.now();
+    if (now - lastWheel > 160) { used = !!travel; wheelSum = 0; }
+    lastWheel = now;
+    wheelSum += e.deltaY;
+    if (!used && !travel && Math.abs(wheelSum) > 25) { go(Math.sign(wheelSum)); used = true; }
+  }, { passive: false });
+  let ty = null, tv = 0;
+  addEventListener('touchstart', e => { ty = e.touches[0].clientY; tv = v; }, { passive: true });
+  addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (free && ty != null) v = Math.min(END, Math.max(-T0, tv + (ty - e.touches[0].clientY) * .02));
+  }, { passive: false });
+  addEventListener('touchend', e => {
+    if (free || ty == null) return;
+    const dy = ty - e.changedTouches[0].clientY; ty = null;
+    if (Math.abs(dy) > 30) go(Math.sign(dy));
+  });
+  addEventListener('keydown', e => {
+    if (['ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
+    if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
+  });
+  $('.free').onclick = () => { free = !free; travel = null; $('.free').classList.toggle('on', free); $('.free').textContent = `free scroll: ${free ? 'on' : 'off'}`; };
+
+  // ---- one loop draws everything -----------------------------------------------------------
+  function tick(now) {
+    if (travel) {
+      const p = Math.min(1, (now - travel.t0) / travel.ms);
+      v = travel.from + (travel.to - travel.from) * ease(p);
+      if (p >= 1) { v = travel.to; travel = null; }
+    }
+
+    // T0 on the living loop
+    const p0 = Math.min(1, Math.max(0, (v + T0) / T0));
+    const e = Math.pow(p0, 1.9), z = 1 + (ZMAX - 1) * e, pp = Math.min(1, e * 1.3);
+    const c = cover();
+    const tx = c.ox + c.dw * TARGET.x, ty_ = c.oy + c.dh * TARGET.y;
+    // scale around the target, and slide the target toward the screen centre
+    const dx = (c.W / 2 - tx) * pp, dy = (c.H / 2 - ty_) * pp;
+    cam.style.transform = `translate(${tx + dx}px, ${ty_ + dy}px) scale(${z}) translate(${-tx}px, ${-ty_}px)`;
+    dark.style.opacity = Math.min(1, Math.max(0, (p0 - .82) / .18));
+    neon.style.opacity = Math.max(0, 1 - p0 * 4);
+    const inFilm = v >= 0;
+    cam.style.visibility = p0 >= 1 && inFilm ? 'hidden' : '';
+    film.style.opacity = inFilm ? 1 : 0;
+    if (inFilm) dark.style.opacity = 0;
+
+    // the film
+    const ft = Math.max(0, v);
+    if (film.readyState >= 1 && !film.seeking && Math.abs(film.currentTime - ft) > 1 / 48) film.currentTime = ft;
+
+    const near = stops.reduce((b, s, i) => Math.abs(s.t - v) < Math.abs(stops[b].t - v) ? i : b, 0);
+    [...$('.dots').children].forEach((d, i) => d.classList.toggle('on', i === near));
+    $('.hud').textContent = `assembled · ${A} · ${v < 0 ? 'T0 ' + p0.toFixed(2) : 'film ' + ft.toFixed(2) + 's'} · ${stops[near].id}`;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

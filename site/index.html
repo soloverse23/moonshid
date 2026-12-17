@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moonshid — Singer &amp; composer</title>
+<meta name="description" content="Moonshid is an Iranian singer and composer. From sunset to the moon: a film cut from her own music videos.">
+<meta name="theme-color" content="#14110f">
+<link rel="preload" href="fonts/BodoniModa-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/InstrumentSerif-Italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexMono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<noscript><div class="noscript"><p>This site is a scroll film and needs JavaScript.<br>
+  <a href="https://www.youtube.com/@shinenshid">Moonshid on YouTube</a> · <a href="https://www.instagram.com/themoonshid">Instagram</a></p></div></noscript>
+
+<!-- the picture (decorative: every word on it is also real text below) -->
+<div class="stage" aria-hidden="true">
+  <video class="film" muted playsinline preload="auto"></video>
+  <div class="cam">
+    <img class="hero-still" alt="">
+    <video class="loop" muted playsinline loop preload="auto"></video>
+  </div>
+  <div class="dark"></div>
+  <!-- T0: the last stroke of the neon name, sliding onto the S1 bar (STREAK_01) -->
+  <svg class="streak"><g><line class="n3"/><line class="n2"/><line class="n1"/><line class="n0"/><line class="nc"/></g></svg>
+  <canvas class="still"></canvas>
+  <canvas class="luma"></canvas>
+</div>
+<div class="wash" aria-hidden="true"></div>
+<div class="vig" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="whip" x="-20%" y="-10%" width="140%" height="120%"><feGaussianBlur stdDeviation="0 0"/></filter>
+  <symbol id="arrow" viewBox="0 0 12 12"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="arrow-r" viewBox="0 0 12 12"><path d="M1.5 6h9M7 2.5 10.5 6 7 9.5" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="arrow-d" viewBox="0 0 12 12"><path d="M6 1.5v9M2.5 7 6 10.5 9.5 7" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#hero" data-go="hero">Moonshid</a>
+  <span class="where" aria-live="polite"></span>
+</header>
+<nav class="rail" aria-label="Chapters"></nav>
+
+<main class="type">
+  <!-- HERO -->
+  <header class="stop hero" data-stop="hero">
+    <p class="kicker intro" data-h="kicker">From sunset to the moon</p>
+    <h1 class="wordmark" data-h="wordmark"><span class="sr">Moonshid</span><span class="spill" aria-hidden="true"></span><svg class="tagmark" viewBox="0 0 1340 380" aria-hidden="true" focusable="false"><defs><g id="wmp" transform="matrix(1 0 -.21 1 70.9 0)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 318C26 240 34 130 48 44C78 128 104 196 122 232C146 182 168 120 198 66C206 146 210 226 218 304" data-l="M" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M330 104C300 74 248 86 234 168C220 250 262 300 306 296C356 290 382 216 372 150C364 104 334 86 300 92" data-l="O" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M454 84C422 56 366 70 356 152C346 236 380 286 428 280C480 272 504 188 490 126C480 86 452 68 424 74" data-l="O" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M556 300C562 226 566 150 574 84C610 154 650 228 684 292C688 214 690 146 700 70" data-l="N" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M840 102C818 70 754 72 744 120C732 172 834 170 846 224C860 284 784 314 724 272" data-l="S" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M884 78C888 152 890 226 892 300" data-l="H" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M990 74C992 152 994 230 998 304" data-l="H" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M866 204C930 186 1000 184 1072 196" data-l="H" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M1050 56L1046 306" data-l="I" class="i" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M1100 84C1102 160 1102 230 1104 294" data-l="D" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/><path d="M1090 90C1180 62 1244 124 1240 192C1236 262 1172 304 1084 296C900 326 420 346 44 330C26 329 16 320 24 308" data-l="D" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></g></defs><use href="#wmp" class="n3"/><use href="#wmp" class="n2"/><use href="#wmp" class="n1"/><use href="#wmp" class="n0"/><use href="#wmp" class="nc"/></svg></h1>
+    <p class="sub intro" data-h="sub">Singer &amp; composer</p>
+    <p class="cta intro" data-h="cta"><a class="btn red" href="https://www.youtube.com/watch?v=ycc59HBzZnA" target="_blank" rel="noopener">Listen — Poshte Daryaha <svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+    <p class="cue intro" data-h="cue"><button type="button" class="cuebtn" data-dir="1" aria-label="Scroll to the film">Scroll<svg aria-hidden="true"><use href="#arrow-d"/></svg></button></p>
+  </header>
+
+  <!-- 01 THE VOICE (S1) -->
+  <section class="stop" data-stop="s1-red" aria-label="The Voice">
+    <div class="part" data-room="box">
+      <p class="kicker"><b>01 —</b> The Voice</p>
+      <h2 class="display">Moonshid is an Iranian singer and composer.</h2>
+    </div>
+  </section>
+  <section class="stop" data-stop="s1-plates" aria-label="Ghame Eshgh">
+    <svg class="ring" aria-hidden="true" focusable="false" data-room="ring" data-text="Ghame Eshgh · The Sorrow of Love · "></svg>
+    <p class="sr">Ghame Eshgh — The Sorrow of Love.</p>
+    <div class="part" data-room="box">
+      <p class="kicker noring">Ghame Eshgh — The Sorrow of Love</p>
+      <p class="links"><a class="link" href="https://www.youtube.com/watch?v=1xfG2GRXIGg" target="_blank" rel="noopener">Watch Ghame Eshgh <svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+    </div>
+  </section>
+  <!-- S2 Beyond the Seas: lyric lines from her own subtitles (verified on the PD 4K band: 41.9, 186.0); s2-profile rests without words (13.2) -->
+  <section class="stop" data-stop="s2-shore" aria-label="Beyond the Seas">
+    <div class="part" data-room="box">
+      <blockquote class="lyric"><p>My heart empty of longing for pearls</p><cite>— Poshte Daryaha</cite></blockquote>
+    </div>
+  </section>
+  <section class="stop" data-stop="s2-arms" aria-label="Beyond the Seas">
+    <svg class="ring lyricring" aria-hidden="true" focusable="false" data-room="ring" data-text="I must go far, far away."></svg>
+    <blockquote class="sr"><p>I must go far, far away.</p><cite>— Poshte Daryaha</cite></blockquote>
+    <!-- where the sun's arc is not whole in the frame (16:9: the sun sits high), the line stands in the sky room -->
+    <div class="part" data-room="cite"><p class="lyric noring" aria-hidden="true">I must go far, far away.</p><p class="cite">— Poshte Daryaha</p></div>
+  </section>
+
+  <!-- 02 ROOTS (S3) -->
+  <section class="stop" data-stop="s3-door" aria-label="Roots">
+    <div class="part" data-room="box">
+      <p class="kicker"><b>02 —</b> Roots</p>
+      <p class="links"><a class="link" href="https://www.youtube.com/watch?v=NZCmnA4lMxM" target="_blank" rel="noopener">Watch Mastat Mikonam <svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+    </div>
+  </section>
+  <section class="stop" data-stop="s3-carpet" aria-label="Roots">
+    <div class="part" data-room="box">
+      <blockquote class="lyric"><p class="sw">The earth listens to the music of your feelings.</p><cite>— Poshte Daryaha</cite></blockquote>
+    </div>
+  </section>
+
+  <!-- 03 MUSIC (S4) -->
+  <section class="stop" data-stop="s4-mandala" aria-label="Music">
+    <svg class="ring" aria-hidden="true" focusable="false" data-room="ring" data-text="Ghame Eshgh · Poshte Daryaha · Mastat Mikonam · Fele Sharab · Bogzarad · "></svg>
+    <p class="sr">Five songs: Ghame Eshgh, Poshte Daryaha, Mastat Mikonam, Fele Sharab, Bogzarad.</p>
+    <div class="part" data-room="box">
+      <p class="kicker"><b>03 —</b> Music</p>
+      <p class="links"><a class="link" href="https://www.youtube.com/watch?v=32D7BfLB2R4" target="_blank" rel="noopener">Now showing: Fele Sharab · Watch <svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+    </div>
+  </section>
+  <section class="stop" data-stop="s4-forest" aria-label="Listen">
+    <p class="tag" aria-hidden="true">Listen</p>
+    <div class="part" data-room="box">
+      <h2 class="sr">Listen</h2>
+      <p class="note">Streaming links coming soon.</p>
+      <p class="links"><a class="link" href="https://www.youtube.com/@shinenshid" target="_blank" rel="noopener">YouTube @shinenshid <svg aria-hidden="true"><use href="#arrow"/></svg></a></p>
+    </div>
+  </section>
+
+  <!-- 04 VIDEOS · 05 LIVE (S5) -->
+  <section class="stop" data-stop="s5-walk" aria-label="Videos">
+    <div class="part" data-room="box">
+      <p class="kicker"><b>04 —</b> Videos</p>
+      <h2 class="display">Five songs, five worlds.</h2>
+    </div>
+    <!-- the five videos: their own room (s5.py TILE_ROOM; 9:16 a bottom band on a scrim, not over her body) -->
+    <div class="part" data-room="tiles">
+      <ol class="tiles">
+        <li><a href="https://www.youtube.com/watch?v=1xfG2GRXIGg" target="_blank" rel="noopener"><span class="n">I</span><span class="t">Ghame Eshgh</span><span class="w"><span class="wt">Watch on YouTube </span><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=ycc59HBzZnA" target="_blank" rel="noopener"><span class="n">II</span><span class="t">Poshte Daryaha</span><span class="w"><span class="wt">Watch on YouTube </span><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=NZCmnA4lMxM" target="_blank" rel="noopener"><span class="n">III</span><span class="t">Mastat Mikonam</span><span class="w"><span class="wt">Watch on YouTube </span><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=32D7BfLB2R4" target="_blank" rel="noopener"><span class="n">IV</span><span class="t">Fele Sharab</span><span class="w"><span class="wt">Watch on YouTube </span><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></li>
+        <li><a href="https://www.youtube.com/watch?v=GqgAIDkqCG8" target="_blank" rel="noopener"><span class="n">V</span><span class="t">Bogzarad</span><span class="w"><span class="wt">Watch on YouTube </span><svg aria-hidden="true"><use href="#arrow"/></svg></span></a></li>
+      </ol>
+    </div>
+  </section>
+  <section class="stop" data-stop="s5-rays" aria-label="Live">
+    <div class="part" data-room="box">
+      <p class="kicker"><b>05 —</b> Live</p>
+      <h2 class="display neon">No dates announced yet.</h2>
+      <p class="links"><a class="link" href="#s6-moon" data-go="s6-moon">Join the Moon Circle to hear first <svg aria-hidden="true"><use href="#arrow-d"/></svg></a></p>
+    </div>
+  </section>
+
+  <!-- 06 THE MOON CIRCLE · SUPPORT · CONTACT (S6) -->
+  <section class="stop" data-stop="s6-moon" aria-label="The Moon Circle">
+    <svg class="ring" aria-hidden="true" focusable="false" data-room="ring" data-text="The Moon Circle · "></svg>
+    <div class="part" data-room="box">
+      <p class="kicker noring"><b>06 —</b> The Moon Circle</p>
+      <p class="lyric">A circle of listeners, close to the music. Not open yet.</p>
+      <button class="btn soon" type="button" disabled aria-disabled="true">Opening soon</button>
+    </div>
+  </section>
+  <section class="stop" data-stop="s6-hat" aria-label="Support">
+    <div class="part" data-room="box">
+      <p class="kicker">Support</p>
+      <h2 class="display">If these songs found you, <span class="sw">pass them on.</span></h2>
+      <p class="note">Direct support is coming soon.</p>
+    </div>
+  </section>
+  <section class="stop" data-stop="s6-hands" aria-label="Contact">
+    <a class="moon" href="https://www.instagram.com/themoonshid" target="_blank" rel="noopener" aria-label="Write to the moon: Moonshid on Instagram">
+      <span class="corona"></span>
+      <svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="moonpath" d="M100 22a78 78 0 1 1 0 156a78 78 0 1 1 0-156"/></defs>
+        <g><text font-size="11"><textPath href="#moonpath" textLength="486" lengthAdjust="spacing">WRITE TO THE MOON · WRITE TO THE MOON · </textPath></text></g></svg>
+    </a>
+    <!-- 13.2: the moon is the button ("Write to the moon" is its ring); on a phone the small room holds the links only -->
+    <div class="part" data-room="box">
+      <blockquote class="lyric" data-only="169"><p>Beyond the seas, there is a city.</p><cite>— Poshte Daryaha</cite></blockquote>
+    </div>
+    <div class="part" data-room="right">
+      <p class="links">
+        <a class="link red" href="https://www.instagram.com/themoonshid" target="_blank" rel="noopener">Instagram @themoonshid <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="link red" href="https://www.youtube.com/@shinenshid" target="_blank" rel="noopener">YouTube @shinenshid <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </p>
+      <p class="note" data-only="169">Booking and press details coming soon.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">© Moonshid · Film cut from her own music videos · Type: <a href="fonts/OFL-BodoniModa.txt">Bodoni Moda</a>, <a href="fonts/OFL-InstrumentSerif.txt">Instrument Serif</a>, <a href="fonts/OFL-IBMPlexMono.txt">IBM Plex Mono</a> (SIL OFL 1.1)</footer>
+
+<div class="loader" role="status" aria-live="polite">
+  <figure>
+    <svg viewBox="0 0 74 74" aria-hidden="true"><circle class="bg" cx="37" cy="37" r="34"/><circle class="fg" cx="37" cy="37" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg>
+    <figcaption>Moonshid <span class="pct">0%</span></figcaption>
+  </figure>
+</div>
+
+<script src="../footage/assembled/web/timeline.js"></script>
+<script src="js/core.js"></script>
+<script src="js/luma.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
