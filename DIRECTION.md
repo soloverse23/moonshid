@@ -631,3 +631,10 @@ CAUSE (found 03:20): footage/assembled/web/timeline.js (01:11) is a partial asse
 S5 and S6 missing (assemble.py stops at the first missing sequence; it likely ran while S5 was being re-rendered). All six
 renders now exist. The integrator MUST run tools/assemble.py again and confirm the printed list is s1..s6 and all 15 stops;
 the site review must not treat the current timeline as complete.
+
+## 17. USER (03:22) — BINDING for the director/supervisor (site review, fix, final integration)
+1. CHECK THE TYPOGRAPHY: there used to be some bold type treatments; on the site now there is nothing. Verify in code and by
+   proof renders that bold typography is really present and visible at the stops (not hidden by a JS error, a missing
+   timeline stop, opacity 0, a failed font or a hold flag). Restore/strengthen it (bold, not busy: §14).
+2. NO MORE EDITS TO THE VIDEOS: do not change tools/s*.py, s0_render.py or re-design any shot. Only assembling the existing
+   renders (tools/assemble.py) is allowed. All fixes happen in site/.

@@ -1,0 +1,11 @@
+# only the site and the web media are deployed; pipeline, docs and working files stay out
+/tools
+/notes
+/*.md
+/*.jpg
+/site/test
+/footage/*
+!/footage/assembled
+/footage/assembled/*
+!/footage/assembled/web
+/footage/assembled/web/index.html

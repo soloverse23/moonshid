@@ -25,3 +25,8 @@ footage/work/**/*.jpg
 *.orig
 footage/work/site/lyr/done
 footage/work/site/lyr/log
+
+# stray proof frames
+/stop_*.jpg
+
+.vercel
