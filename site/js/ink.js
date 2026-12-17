@@ -11,7 +11,7 @@
   const FILM = { '916': [1080, 1920], '169': [1920, 1080] };
   const FACE = {
     script: { fam: "'Pinyon Script', cursive", w: 400 },
-    black: { fam: "'UnifrakturCook', serif", w: 700 },
+    black: { fam: "'Abril Fatface', serif", w: 400, k: .83 },   // legible fat-face (k keeps the old blackletter's width)
     graf: { fam: "'Sedgwick Ave Display', cursive", w: 400 },
     mono: { fam: "'IBM Plex Mono', monospace", w: 500 }
   };
@@ -65,8 +65,9 @@
     const [x, y] = it.at;
     return { d: `M${f1(x - 4000)},${f1(y)}H${f1(x + 4000)}`, tf: it.rot ? ` transform="rotate(${it.rot} ${f1(x)} ${f1(y)})"` : '' };
   }
+  const F_k = it => (FACE[it.v || 'script'].k || 1);
   function textEl(it, pid, extra) {
-    const F = FACE[it.v || 'script'], size = it.size;
+    const F = FACE[it.v || 'script'], size = it.size * (F_k(it));
     const ls = it.ls ? ` letter-spacing="${f1(it.ls * size)}"` : '';
     const anchor = it.anchor || (it.d ? 'start' : 'middle');
     const off = it.off != null ? it.off : (it.d ? 0 : 50);

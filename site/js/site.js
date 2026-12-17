@@ -393,7 +393,7 @@
     const ready = new Promise(res => film.addEventListener('loadeddata', res, { once: true }));
     film.load();
     // every face is loaded before the first frame (hidden tags would otherwise fetch theirs on first show: no FOUT/FOIT)
-    const faces = document.fonts && document.fonts.load ? ['400 1em "Pinyon Script"', '700 1em "UnifrakturCook"', '400 1em "Sedgwick Ave Display"', '500 1em "IBM Plex Mono"']
+    const faces = document.fonts && document.fonts.load ? ['400 1em "Pinyon Script"', '400 1em "Abril Fatface"', '400 1em "Sedgwick Ave Display"', '500 1em "IBM Plex Mono"']
       .map(f => document.fonts.load(f).catch(() => null)) : [];
     return Promise.all([ready, document.fonts ? document.fonts.ready : null, ...faces]);
   }).then(() => {

@@ -1,14 +1,14 @@
 /* MOONSHID — site styles. Hand-written, no framework.
    Type round 3 (CONCEPTS.md): two voices + one utility face. TATTOO: Pinyon Script (copperplate lines on contours) and
-   UnifrakturCook (Old English flash words); GRAFFITI: Sedgwick Ave Display (walls, beams, seams); IBM Plex Mono 500
+   Abril Fatface (bold flash words: titles, legible); GRAFFITI: Sedgwick Ave Display (walls, beams, seams); IBM Plex Mono 500
    (links, chrome). The hero keeps its hand-drawn SVG neon + Plex Mono (two families). The stop lettering is drawn by
    js/ink.js as SVG over the film.
    All fonts self-hosted, SIL OFL 1.1 (see /site/fonts/OFL-*.txt). */
 
 @font-face { font-family: "Pinyon Script"; font-style: normal; font-weight: 400; font-display: block;
   src: url("../fonts/PinyonScript-Regular-latin.woff2") format("woff2"); }
-@font-face { font-family: "UnifrakturCook"; font-style: normal; font-weight: 700; font-display: block;
-  src: url("../fonts/UnifrakturCook-Bold-latin.woff2") format("woff2"); }
+@font-face { font-family: "Abril Fatface"; font-style: normal; font-weight: 400 700; font-display: block;
+  src: url("../fonts/AbrilFatface-latin.woff2") format("woff2"); }
 @font-face { font-family: "Sedgwick Ave Display"; font-style: normal; font-weight: 400; font-display: block;
   src: url("../fonts/SedgwickAveDisplay-latin.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: block;
@@ -16,9 +16,9 @@
 
 :root {
   --warm: #f4efe6; --ivory: #efe6d2; --silver: #e9e6dc; --ink: #14110f; --red: #b3261e; --oxblood: #4a0f0d;
-  --serif: "UnifrakturCook", "Old English Text MT", serif;
+  --serif: "Abril Fatface", Georgia, serif;
   --lyric: "Pinyon Script", cursive;
-  --black: "UnifrakturCook", "Old English Text MT", serif;
+  --black: "Abril Fatface", Georgia, serif;
   --graf: "Sedgwick Ave Display", cursive;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
   --focus: #ff5a4a;
